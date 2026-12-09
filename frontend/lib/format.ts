@@ -25,15 +25,21 @@ export function formatTime(value: unknown): string {
   return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString();
 }
 
+// A ratio up to 1 is shown as a percentage; a larger number is assumed to be a percentage already.
+export function percent(rate: number): string {
+  const value = rate <= 1 ? rate * 100 : rate;
+  return `${value.toFixed(1)}%`;
+}
+
 export type Tone = "good" | "bad" | "warn" | "neutral";
 
 /** Colour for a decision, status or risk level. The text is always shown too. */
 export function toneFor(value: unknown): Tone {
   const v = typeof value === "string" ? value.toLowerCase() : "";
-  if (v.includes("grant") || v.includes("approv") || v === "low") return "good";
-  if (v.includes("den") || v.includes("reject") || v.includes("block") || v === "error" || v === "high" || v === "critical") {
+  if (v.includes("grant") || v.includes("approv") || v === "low" || v === "healthy" || v === "grounded") return "good";
+  if (v.includes("den") || v.includes("reject") || v.includes("block") || v === "error" || v === "unhealthy" || v === "high" || v === "critical") {
     return "bad";
   }
-  if (v.includes("escalat") || v.includes("pending") || v.includes("clarif") || v === "medium") return "warn";
+  if (v.includes("escalat") || v.includes("pending") || v.includes("clarif") || v === "medium" || v === "not grounded") return "warn";
   return "neutral";
 }

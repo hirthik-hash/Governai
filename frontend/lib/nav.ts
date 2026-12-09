@@ -13,7 +13,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/requests/new", label: "New request", ready: true },
   { href: "/approvals", label: "Approvals", ready: true },
   { href: "/audit", label: "Audit log", adminOnly: true, ready: true },
-  { href: "/policy", label: "Policy Q&A", ready: false },
-  { href: "/policy/library", label: "Policy library", adminOnly: true, ready: false },
-  { href: "/system", label: "System health", ready: false },
+  { href: "/policy", label: "Policy Q&A", ready: true },
+  { href: "/policy/library", label: "Policy library", adminOnly: true, ready: true },
+  { href: "/system", label: "System health", ready: true },
 ];
