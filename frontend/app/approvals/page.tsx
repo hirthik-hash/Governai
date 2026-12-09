@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/Badge";
@@ -141,6 +142,11 @@ export default function ApprovalsPage() {
             <li key={`${requestId}-${index}`} className={CARD}>
               <div className="space-y-1">
                 <p className="break-all text-sm font-medium">{requestId || "Request without an id"}</p>
+                {requestId !== "" && (
+                  <Link href={`/console?request=${encodeURIComponent(requestId)}`} className="inline-block text-xs underline">
+                    View path in the console
+                  </Link>
+                )}
                 <p className="text-xs text-zinc-500">
                   Assigned to {approverId || "unknown"}
                   {mine ? " (you)" : ""}

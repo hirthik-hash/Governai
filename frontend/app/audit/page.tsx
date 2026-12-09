@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 
 import { Badge } from "@/components/Badge";
@@ -295,7 +296,17 @@ export default function AuditPage() {
                   {expanded === index && (
                     <tr className="border-t border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900">
                       <td colSpan={7} className="px-3 py-4">
-                        <RecordDetails record={record} />
+                        <div className="space-y-3">
+                          {typeof record.request_id === "string" && (
+                            <Link
+                              href={`/console?request=${encodeURIComponent(record.request_id)}`}
+                              className="inline-block text-sm underline"
+                            >
+                              View path in the console
+                            </Link>
+                          )}
+                          <RecordDetails record={record} />
+                        </div>
                       </td>
                     </tr>
                   )}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { Badge } from "@/components/Badge";
@@ -138,6 +139,12 @@ export default function NewRequestPage() {
             <dd className="break-all">{result.request_id}</dd>
             <dt className="text-zinc-500">Workflow state</dt>
             <dd>{result.fsm_state || "-"}</dd>
+            <dt className="text-zinc-500">Path</dt>
+            <dd>
+              <Link href={`/console?request=${encodeURIComponent(result.request_id)}`} className="underline">
+                View path in the console
+              </Link>
+            </dd>
           </dl>
 
           {result.errors && result.errors.length > 0 && (
