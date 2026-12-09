@@ -10,9 +10,9 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Overview", ready: true },
-  { href: "/requests/new", label: "New request", ready: false },
-  { href: "/approvals", label: "Approvals", ready: false },
-  { href: "/audit", label: "Audit log", ready: false },
+  { href: "/requests/new", label: "New request", ready: true },
+  { href: "/approvals", label: "Approvals", ready: true },
+  { href: "/audit", label: "Audit log", adminOnly: true, ready: true },
   { href: "/policy", label: "Policy Q&A", ready: false },
   { href: "/policy/library", label: "Policy library", adminOnly: true, ready: false },
   { href: "/system", label: "System health", ready: false },

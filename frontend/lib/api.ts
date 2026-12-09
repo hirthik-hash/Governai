@@ -23,11 +23,14 @@ import type {
 /** A failed API call. status 0 means the server could not be reached at all. */
 export class ApiError extends Error {
   readonly status: number;
+  /** The parsed JSON body of a failed response, when there was one. */
+  readonly payload: unknown;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, payload: unknown = null) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.payload = payload;
   }
 }
 
@@ -102,7 +105,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (!response.ok) {
     // A rejected token (expired or revoked) signs the person out everywhere.
     if (response.status === 401 && token) clearToken();
-    throw new ApiError(response.status, messageFrom(payload, `Request failed (${response.status})`));
+    throw new ApiError(response.status, messageFrom(payload, `Request failed (${response.status})`), payload);
   }
   return payload as T;
 }
