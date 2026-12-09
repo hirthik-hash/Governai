@@ -13,7 +13,7 @@ export default function OverviewPage() {
   const { token, user } = useAuth();
   const isAdmin = user.api_role === "admin";
   const pending = useLoad(listPending, token);
-  const health = useLoad(getSystemHealth, token);
+  const health = useLoad(getSystemHealth, token, isAdmin);
   const audit = useLoad(getAuditSummary, token, isAdmin);
 
   return (
@@ -50,6 +50,7 @@ export default function OverviewPage() {
         <section className={CARD}>
           <h2 className="text-sm font-medium">System</h2>
           {health.loading && <p className="text-sm">Loading...</p>}
+          {!isAdmin && <p className="text-sm text-zinc-600 dark:text-zinc-400">System health is visible to administrators.</p>}
           {health.error && <p className="text-sm text-zinc-600 dark:text-zinc-400">{health.error}</p>}
           {health.data && (
             <div className="space-y-2 text-sm">
@@ -62,9 +63,11 @@ export default function OverviewPage() {
               )}
             </div>
           )}
-          <Link href="/system" className="inline-block text-sm underline">
-            System health
-          </Link>
+          {isAdmin && (
+            <Link href="/system" className="inline-block text-sm underline">
+              System health
+            </Link>
+          )}
         </section>
 
         {isAdmin && (

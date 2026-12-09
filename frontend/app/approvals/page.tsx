@@ -1,23 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Badge } from "@/components/Badge";
 import { RecordDetails } from "@/components/RecordDetails";
-import { ApiError, listPending, resolveRequest } from "@/lib/api";
+import { ApiError, listAudit, listPending, resolveRequest } from "@/lib/api";
+import { toAuditEntries } from "@/lib/audit";
 import { useAuth } from "@/lib/auth-context";
+import { resourceLabel } from "@/lib/demo-resources";
+import { deadlineMs, formatRemaining, toPending } from "@/lib/escalation";
+import { formatTime } from "@/lib/format";
 import { describeStatus, pipelineFromError } from "@/lib/pipeline";
-import type { PendingEscalations, PipelineResponse, ResolveDecision } from "@/lib/types";
+import type { AuditList, PipelineResponse, ResolveDecision } from "@/lib/types";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, ERROR_TEXT } from "@/lib/ui";
-
-// The list is stored with the reload counter it was fetched for, so a result
-// from an older fetch is never shown as the current one.
-interface Loaded {
-  key: number;
-  data: PendingEscalations | null;
-  error: string | null;
-}
+import { useLoad } from "@/lib/useLoad";
+import { useNow } from "@/lib/useNow";
 
 interface Outcome {
   requestId: string;
@@ -25,36 +23,19 @@ interface Outcome {
   error: string | null;
 }
 
-function asText(value: unknown): string {
-  return typeof value === "string" ? value : "";
+// Module-level so its identity is stable across renders (useLoad depends on it).
+function loadLedger(token: string): Promise<AuditList> {
+  return listAudit(token, { sort_by: "timestamp", descending: true });
 }
 
 export default function ApprovalsPage() {
   const { token, user } = useAuth();
   const isAdmin = user.api_role === "admin";
-  const [reload, setReload] = useState(0);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const pending = useLoad(listPending, token);
+  const ledger = useLoad(loadLedger, token, isAdmin);
+  const now = useNow();
   const [busyId, setBusyId] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    listPending(token)
-      .then((data) => {
-        if (!cancelled) setLoaded({ key: reload, data, error: null });
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setLoaded({
-          key: reload,
-          data: null,
-          error: err instanceof ApiError ? err.message : "Could not load approvals.",
-        });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [token, reload]);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   async function act(requestId: string, decision: ResolveDecision | null) {
     setBusyId(requestId);
@@ -74,25 +55,35 @@ export default function ApprovalsPage() {
       }
     } finally {
       setBusyId(null);
-      setReload((n) => n + 1);
+      pending.reload();
+      if (isAdmin) ledger.reload();
     }
   }
 
-  const current = loaded !== null && loaded.key === reload ? loaded : null;
-  const pending = current?.data?.pending ?? [];
+  const items = (pending.data?.pending ?? []).flatMap((record) => {
+    const item = toPending(record);
+    return item ? [item] : [];
+  });
+  const overdue = items.filter((item) => {
+    const deadline = deadlineMs(item);
+    return deadline !== null && now > 0 && deadline <= now;
+  }).length;
+  const decided = toAuditEntries(ledger.data?.records ?? [])
+    .filter((entry) => entry.approver_user_id !== "")
+    .slice(0, 10);
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="max-w-3xl space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Approvals</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Escalation center</h1>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {isAdmin
-              ? "All requests waiting for a human decision."
-              : "Requests waiting for your decision."}
+              ? "Every request waiting for a human decision, with the time left to decide."
+              : "Requests waiting for your decision, with the time left to decide."}
           </p>
         </div>
-        <button type="button" onClick={() => setReload((n) => n + 1)} className={BUTTON_SECONDARY}>
+        <button type="button" onClick={pending.reload} className={BUTTON_SECONDARY}>
           Refresh
         </button>
       </header>
@@ -119,88 +110,159 @@ export default function ApprovalsPage() {
         </section>
       )}
 
-      {current === null && <p className="text-sm">Loading...</p>}
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold tracking-tight">Waiting for a decision</h2>
+        {pending.loading && <p className="text-sm">Loading...</p>}
+        {pending.error && (
+          <p role="alert" className={ERROR_TEXT}>
+            {pending.error}
+          </p>
+        )}
+        {pending.data && (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            {items.length} waiting{overdue > 0 ? `, ${overdue} timed out` : ""}.
+          </p>
+        )}
+        {pending.data && items.length === 0 && (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Nothing is waiting for a decision.</p>
+        )}
 
-      {current?.error && (
-        <p role="alert" className={ERROR_TEXT}>
-          {current.error}
-        </p>
-      )}
+        <ul className="space-y-4">
+          {items.map((item, index) => {
+            const mine = item.approver_user_id !== "" && item.approver_user_id === user.user_id;
+            const deadline = deadlineMs(item);
+            const remaining = deadline === null || now === 0 ? null : deadline - now;
+            const expired = remaining !== null && remaining <= 0;
+            const busy = busyId === item.request_id;
 
-      {current?.data && pending.length === 0 && (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">Nothing is waiting for a decision.</p>
-      )}
+            return (
+              <li key={`${item.request_id}-${index}`} className={CARD}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium">
+                      {item.requester_name || item.requester_user_id} requests {resourceLabel(item.resource_summary)}
+                    </p>
+                    <p className="text-xs text-zinc-500">
+                      Assigned to {item.approver_name || item.approver_user_id}
+                      {mine ? " (you)" : ""} - sent {formatTime(item.sent_at)}
+                    </p>
+                    <p className="break-all text-xs text-zinc-500">
+                      {item.request_id} -{" "}
+                      <Link href={`/console?request=${encodeURIComponent(item.request_id)}`} className="underline">
+                        View path in the console
+                      </Link>
+                    </p>
+                  </div>
+                  {remaining !== null && (
+                    <span
+                      className={`text-sm ${
+                        expired ? "font-medium text-red-600 dark:text-red-400" : "text-zinc-600 dark:text-zinc-400"
+                      }`}
+                    >
+                      {formatRemaining(remaining)}
+                    </span>
+                  )}
+                </div>
 
-      <ul className="space-y-4">
-        {pending.map((record, index) => {
-          const requestId = asText(record.request_id);
-          const approverId = asText(record.approver_user_id);
-          const mine = approverId !== "" && approverId === user.user_id;
-          const busy = busyId !== null && busyId === requestId;
+                <details>
+                  <summary className="cursor-pointer text-sm font-medium">Details</summary>
+                  <div className="pt-3">
+                    <RecordDetails record={item.record} />
+                  </div>
+                </details>
 
-          return (
-            <li key={`${requestId}-${index}`} className={CARD}>
-              <div className="space-y-1">
-                <p className="break-all text-sm font-medium">{requestId || "Request without an id"}</p>
-                {requestId !== "" && (
-                  <Link href={`/console?request=${encodeURIComponent(requestId)}`} className="inline-block text-xs underline">
-                    View path in the console
-                  </Link>
+                {mine && (
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void act(item.request_id, "approved")}
+                      className={BUTTON_PRIMARY}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void act(item.request_id, "rejected")}
+                      className={BUTTON_SECONDARY}
+                    >
+                      Reject
+                    </button>
+                  </div>
                 )}
-                <p className="text-xs text-zinc-500">
-                  Assigned to {approverId || "unknown"}
-                  {mine ? " (you)" : ""}
-                </p>
-              </div>
 
-              <details>
-                <summary className="cursor-pointer text-sm font-medium">Details</summary>
-                <div className="pt-3">
-                  <RecordDetails record={record} />
-                </div>
-              </details>
+                {!mine && isAdmin && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-zinc-500">
+                      Only {item.approver_name || item.approver_user_id} can approve or reject this. As an admin you
+                      can run the timeout check: it denies the request if its window has passed, and otherwise leaves
+                      it waiting.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void act(item.request_id, null)}
+                      className={BUTTON_SECONDARY}
+                    >
+                      Check timeout
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
-              {requestId !== "" && mine && (
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void act(requestId, "approved")}
-                    className={BUTTON_PRIMARY}
-                  >
-                    Approve
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void act(requestId, "rejected")}
-                    className={BUTTON_SECONDARY}
-                  >
-                    Reject
-                  </button>
-                </div>
-              )}
-
-              {requestId !== "" && !mine && isAdmin && (
-                <div className="space-y-2">
-                  <p className="text-xs text-zinc-500">
-                    Only {approverId || "the assigned approver"} can approve or reject this. As an admin you can
-                    run the timeout check.
-                  </p>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void act(requestId, null)}
-                    className={BUTTON_SECONDARY}
-                  >
-                    Check timeout
-                  </button>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {isAdmin && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold tracking-tight">Recently decided escalations</h2>
+          {ledger.loading && <p className="text-sm">Loading...</p>}
+          {ledger.error && (
+            <p role="alert" className={ERROR_TEXT}>
+              {ledger.error}
+            </p>
+          )}
+          {ledger.data && decided.length === 0 && (
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">No escalated request has been decided yet.</p>
+          )}
+          {decided.length > 0 && (
+            <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-zinc-50 text-xs text-zinc-500 dark:bg-zinc-900">
+                  <tr>
+                    <th className="px-3 py-2 font-medium">Decided</th>
+                    <th className="px-3 py-2 font-medium">Request</th>
+                    <th className="px-3 py-2 font-medium">Requester</th>
+                    <th className="px-3 py-2 font-medium">Resource</th>
+                    <th className="px-3 py-2 font-medium">Approver</th>
+                    <th className="px-3 py-2 font-medium">Outcome</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {decided.map((entry, index) => (
+                    <tr key={`${entry.request_id}-${index}`} className="border-t border-zinc-200 dark:border-zinc-800">
+                      <td className="whitespace-nowrap px-3 py-2">{formatTime(entry.timestamp)}</td>
+                      <td className="break-all px-3 py-2">
+                        <Link href={`/console?request=${encodeURIComponent(entry.request_id)}`} className="underline">
+                          {entry.request_id}
+                        </Link>
+                      </td>
+                      <td className="px-3 py-2">{entry.user_id}</td>
+                      <td className="px-3 py-2">{resourceLabel(entry.resource_id)}</td>
+                      <td className="px-3 py-2">{entry.approver_user_id}</td>
+                      <td className="px-3 py-2">
+                        <Badge value={entry.final_decision} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }
