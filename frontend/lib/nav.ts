@@ -13,6 +13,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/approvals", label: "Escalation center", ready: true },
   { href: "/audit", label: "Audit log", adminOnly: true, ready: true },
   { href: "/console", label: "Governance console", ready: true },
+  { href: "/lifecycle", label: "Workflow lifecycle", ready: true },
   { href: "/explain", label: "Explainability center", ready: true },
   { href: "/security", label: "Security & anomalies", adminOnly: true, ready: true },
   { href: "/policy", label: "Policy Q&A", ready: true },
