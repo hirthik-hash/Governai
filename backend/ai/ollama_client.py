@@ -69,6 +69,11 @@ class OllamaClient:
         self._model = model
         self._client = httpx.Client(base_url=self._base_url, timeout=timeout_seconds, transport=transport)
 
+    @property
+    def model(self) -> str:
+        """The configured model name (read-only), for status displays."""
+        return self._model
+
     def generate(self, prompt: str, system: Optional[str] = None) -> str:
         """
         One prompt in, the model's full text response out (non-streaming

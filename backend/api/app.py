@@ -38,6 +38,7 @@ from agents.recovery_agent import FailureRecoveryAgent
 from api.routes.audit import router as audit_router
 from api.routes.auth import router as auth_router
 from api.routes.governance import router as governance_router
+from api.routes.agents import router as agents_router
 from api.routes.lifecycle import router as lifecycle_router
 from api.routes.health import public_router as public_health_router
 from api.routes.health import router as health_router
@@ -107,6 +108,7 @@ def create_app(
     app.include_router(audit_router)
     app.include_router(governance_router)
     app.include_router(lifecycle_router)
+    app.include_router(agents_router)
     app.include_router(policy_router)
     app.include_router(policy_documents_router)
     return app

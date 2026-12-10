@@ -151,6 +151,11 @@ class PolicyIntelligenceAgent(BaseAgent):
     def agent_name(self) -> str:
         return "policy_intelligence"
 
+    @property
+    def ollama_client(self):
+        """The Ollama client this agent uses (read-only), so a status page can ask whether it is reachable."""
+        return self._ollama
+
     def process(self, input_data: dict) -> AgentResult:
         question = input_data.get("question", "").strip()
         if not question:
