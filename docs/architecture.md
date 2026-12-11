@@ -251,3 +251,57 @@ on Ollama integration not yet built.
 **Deferred to Phase 3:** real database persistence (pending requests
 currently live in an in-memory dict), real session/JWT validation,
 real API layer exposing `RequestPipeline` over HTTP.
+
+---
+
+## Phase 5 - Frontend and read-only governance views
+
+Status: complete. The Next.js app in `frontend/` is a thin client over the FastAPI backend. It never decides anything: every decision still comes from the FSM, and every AI feature is advisory.
+
+### Running it
+
+- Redis: `docker compose up redis -d` from the repo root.
+- Backend: from `backend/`, `python -m uvicorn api.bootstrap:build_app --factory --host 127.0.0.1 --port 8001`.
+- Frontend: from `frontend/`, `npm run dev`, then open http://localhost:3000. The backend allows only that origin. Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local`.
+- Demo users are user-001 to user-024. The shared development password is the `DEMO_USER_PASSWORD` setting, and user-007 (the CISO) is the only admin.
+
+### Pages
+
+| Route | Page | Who can use it |
+|---|---|---|
+| `/` | Overview | everyone (admins see more) |
+| `/requests/new` | New request | everyone |
+| `/approvals` | Escalation center | approvers and admins |
+| `/lifecycle` | Workflow lifecycle | everyone sees their own, admins see all |
+| `/console` | Governance console and FSM diagram | the request's owner, or an admin |
+| `/explain` | Explainability center | the request's owner, or an admin |
+| `/audit` | Audit log | admins |
+| `/security` | Security and anomalies | admins |
+| `/policy` | Policy Q&A | everyone |
+| `/policy/library` | Policy library | admins |
+| `/agents` | Agent monitoring | admins |
+| `/system` | System health | admins |
+| `/settings` | Settings and theme | everyone |
+
+### API routes the frontend uses
+
+- Public: `GET /healthz`, `POST /auth/login`.
+- Signed in: `GET /auth/me`, `POST /requests`, `GET /requests/pending`, `POST /requests/{id}/resolve`, `GET /requests/{id}/timeline`, `GET /requests/lifecycle`, `GET /fsm/definition`, `POST /policy/ask`, `GET /policy/explanations/{id}`.
+- Admin only: `GET /audit`, `GET /audit/summary`, `GET /system/health`, `POST /system/health/evaluate`, `POST /policy/conflicts`, `GET /policy/documents`, `POST /policy/documents`, `DELETE /policy/documents/{id}`, `GET /agents`.
+
+### Design rules kept
+
+- AI is advisory only. An AI outage never changes system health: Agent monitoring reports the AI server separately from the health state machine.
+- The FSM diagram is drawn from `GET /fsm/definition`, so it cannot drift from the rulebook.
+- The timeline and lifecycle routes never return the decision log's context snapshots, which hold risk inputs.
+- A request that is not yours returns the same 404 as one that does not exist.
+- The database health check is real: it runs a test query through the app's session factory.
+
+### Known gaps, carried to later phases
+
+- Pages refresh manually. There are no push updates yet (Phase 6, WebSocket).
+- There are no browser end-to-end tests yet (Phase 6, Playwright). The frontend is checked by lint, build and manual walkthroughs.
+- The login token lives in `sessionStorage`, which scripts on the page can read. An httpOnly cookie would need backend and CSRF work.
+- The shared demo password and the demo users are for development only.
+- `GET /requests/lifecycle` reads the whole decision log on each call, which is fine at this scale.
+- Policy retrieval is keyword overlap, not embeddings.

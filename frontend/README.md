@@ -1,36 +1,28 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GovernAI frontend
 
-## Getting Started
+The Next.js client for GovernAI, an access-governance engine where AI advises and a finite state machine decides. This app only shows and submits. It never makes a decision.
 
-First, run the development server:
+## Run it
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Start Redis from the repo root: `docker compose up redis -d`
+2. Start the backend from `backend/`: `python -m uvicorn api.bootstrap:build_app --factory --host 127.0.0.1 --port 8001`
+3. In `frontend/`, create `.env.local` containing `NEXT_PUBLIC_API_URL=http://127.0.0.1:8001`
+4. Run `npm install`, then `npm run dev`
+5. Open http://localhost:3000. Use `localhost`, not `127.0.0.1`: the backend's CORS allow-list names that origin.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Checks
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+`npm run lint` and `npm run build` must both pass before a commit.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Layout
 
-## Learn More
+- `app/` holds the pages, one folder per route.
+- `components/` holds shared UI.
+- `lib/` holds the API client (`api.ts`), the session store, typed response shapes, and small helpers.
 
-To learn more about Next.js, take a look at the following resources:
+## Conventions
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- The login token lives in `sessionStorage` and is read only through `lib/session.ts`.
+- Data loading goes through `useLoad` and `useLoadWith`, which never show a stale response.
+- Admin-only pages check the role themselves. The backend enforces it regardless.
+- Never run `npm audit fix --force`.

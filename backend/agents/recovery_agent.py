@@ -54,6 +54,7 @@ project defers to it.
 """
 
 from dataclasses import dataclass
+from sqlalchemy import text
 from agents.base_agent import BaseAgent, AgentResult
 from fsm.states import RequestState, SystemState, TERMINAL_REQUEST_STATES
 from fsm.transitions import TRANSITIONS, SYSTEM_TRANSITIONS
@@ -74,6 +75,37 @@ def check_database_connectivity() -> HealthCheckResult:
         healthy=True,
         detail="STUB: no real database configured yet (Phase 3) - always reports healthy",
     )
+
+
+def make_database_check(session_factory):
+    """
+    A real replacement for the stub above (Day 119): asks the database a
+    trivial question through the same session factory the app uses. Same
+    check_name, so the health endpoints and tests see the same three checks.
+    The failure detail names only the error type, never its message, which
+    can contain file paths or connection strings.
+    """
+
+    def check_database() -> HealthCheckResult:
+        try:
+            session = session_factory()
+            try:
+                session.execute(text("SELECT 1"))
+            finally:
+                session.close()
+        except Exception as error:
+            return HealthCheckResult(
+                check_name="database_connectivity",
+                healthy=False,
+                detail=f"Database test query failed ({type(error).__name__})",
+            )
+        return HealthCheckResult(
+            check_name="database_connectivity",
+            healthy=True,
+            detail="Database answered a test query",
+        )
+
+    return check_database
 
 
 def check_agent_heartbeats() -> HealthCheckResult:

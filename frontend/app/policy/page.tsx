@@ -9,6 +9,16 @@ import { useAuth } from "@/lib/auth-context";
 import type { DecisionExplanation, PolicyAnswer } from "@/lib/types";
 import { BUTTON_PRIMARY, CARD, ERROR_TEXT, INPUT, LABEL } from "@/lib/ui";
 
+function emptyAnswerMessage(answer: PolicyAnswer): string {
+  if (answer.chunks_considered === 0) {
+    return "No policy documents have been uploaded yet, so there is nothing to answer from. An administrator can add some in the Policy library.";
+  }
+  if ((answer.excerpts ?? []).length > 0) {
+    return "The assistant returned no answer for this question. Try rephrasing it.";
+  }
+  return "Nothing in the policy library matched this question, so there is nothing to answer from. Try different words, or ask an administrator to upload the relevant policy.";
+}
+
 export default function PolicyPage() {
   const { token } = useAuth();
 
@@ -104,7 +114,7 @@ export default function PolicyPage() {
 
         {answer && (
           <section aria-live="polite" className={CARD}>
-            <p className="whitespace-pre-wrap text-sm leading-relaxed">{answer.answer || "No answer was returned."}</p>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed">{answer.answer || emptyAnswerMessage(answer)}</p>
 
             <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500">
               <Badge value={answer.grounded ? "grounded" : "not grounded"} />

@@ -36,7 +36,7 @@ from database.seeding import seed_database
 from database.session import check_schema, init_db, make_engine, make_session_factory, session_scope
 from fsm.recovery_fsm import RecoveryFSM
 from agents.policy_agent import PolicyIntelligenceAgent
-from agents.recovery_agent import FailureRecoveryAgent
+from agents.recovery_agent import FailureRecoveryAgent, check_agent_heartbeats, check_fsm_integrity, make_database_check
 from ai.ollama_client import OllamaClient
 
 
@@ -128,7 +128,11 @@ def build_app(
     # The lock ensures two workers evaluating health at once cannot both
     # drive the same shared RecoveryFSM transition (Day 81 - the
     # equivalent of Day 80's per-request lock, but for system health).
-    recovery_agent = FailureRecoveryAgent(recovery_fsm=recovery_fsm, distributed_lock=distributed_lock)
+    recovery_agent = FailureRecoveryAgent(
+        checks=[make_database_check(session_factory), check_agent_heartbeats, check_fsm_integrity],
+        recovery_fsm=recovery_fsm,
+        distributed_lock=distributed_lock,
+    )
 
     # Day 99: the advisory Policy Intelligence Agent. Building the client
     # does not contact Ollama, so an Ollama outage never prevents startup;

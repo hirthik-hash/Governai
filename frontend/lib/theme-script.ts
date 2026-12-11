@@ -1,0 +1,3 @@
+// Runs in <head> before the page paints, so the chosen theme never flashes.
+// Reads the same key lib/theme.ts writes: "light", "dark", or nothing (follow the system).
+export const THEME_INIT_SCRIPT = `(function(){try{var c=localStorage.getItem("governai.theme");var d=c==="dark"||(c!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d)}catch(e){}})()`;
