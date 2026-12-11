@@ -58,6 +58,8 @@ async def evaluate_health(
     Days 76-77 add JWT + RBAC - it should become admin-only then.
     """
     data = agent.evaluate_and_transition().data
+    if data["fsm_transitioned"]:
+        pipeline.announce_system_change()
     return EvaluateResponse(
         system_state=data["fsm_state"],
         safe_mode=pipeline.recovery_fsm.is_safe_mode(),

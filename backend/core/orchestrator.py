@@ -29,6 +29,7 @@ an honest Phase-3 gap (Days 71-73 add real persistence), sufficient
 today to prove the pattern, not to be production-durable.
 """
 
+import logging
 from dataclasses import dataclass, field
 from fsm.governance_fsm import GovernanceFSM
 from fsm.states import RequestState, TERMINAL_REQUEST_STATES
@@ -37,6 +38,7 @@ from data.directory import Directory, SeedDirectory
 from fsm.recovery_fsm import RecoveryFSM
 from fsm.transitions import manager_approved
 from core.decision_logger import DecisionLogger
+from core.event_hub import Event
 from core.request_history_tracker import RequestHistoryTracker
 from core.geo_anomaly_detector import GeoAnomalyDetector
 from core.timeout_tracker import EscalationTimeoutTracker
@@ -205,7 +207,17 @@ class RequestPipeline:
         # run exactly as before - single-process safety only.
         self._distributed_lock = distributed_lock
 
+    # Optional live-update hub (core.event_hub.EventHub). api.app.create_app sets it;
+    # None (the default, and every caller before Phase 6) means nothing is announced.
+    event_hub = None
+
     def submit_request(self, request_data: dict) -> PipelineResult:
+        """Runs the request, then tells the live-update hub (if any) that it changed."""
+        result = self._submit_request_unannounced(request_data)
+        self._announce(result.request_id, "submitted", request_data.get("user_id"), result)
+        return result
+
+    def _submit_request_unannounced(self, request_data: dict) -> PipelineResult:
         """
         Public entry point. Day 80: when a distributed_lock is configured,
         every request_id is processed under a short-lived Redis lock, so
@@ -390,6 +402,32 @@ class RequestPipeline:
             )
             self._pending_requests[restored.request_id] = (request_fsm, context, list(restored.agent_results))
 
+    def _announce(self, request_id: str, action: str, requester, result: PipelineResult, approver=None) -> None:
+        """
+        Tells the live-update hub a request changed. The event carries no decision
+        data, only who should look again. A failure here must never affect a decision.
+        """
+        if self.event_hub is None:
+            return
+        if result.status == "error" and not result.fsm_state:
+            return   # nothing happened, so there is nothing to announce
+        if approver is None and result.notification is not None:
+            approver = getattr(result.notification, "approver_user_id", None)
+        audience = frozenset(user for user in (requester, approver) if isinstance(user, str) and user)
+        try:
+            self.event_hub.publish(Event(topic="requests", action=action, request_id=request_id, user_ids=audience))
+        except Exception:
+            logging.getLogger("governai.pipeline").warning("could not announce a request change", exc_info=True)
+
+    def announce_system_change(self) -> None:
+        """Tells the live-update hub (admins only) that the system-health state changed."""
+        if self.event_hub is None:
+            return
+        try:
+            self.event_hub.publish(Event(topic="system", action="changed"))
+        except Exception:
+            logging.getLogger("governai.pipeline").warning("could not announce a system change", exc_info=True)
+
     def has_pending_request(self, request_id: str) -> bool:
         return request_id in self._pending_requests
 
@@ -413,6 +451,16 @@ class RequestPipeline:
         ]
 
     def resolve_escalation(self, request_id: str, human_decision: str = None) -> PipelineResult:
+        """Resolves a parked escalation, then tells the live-update hub (if any) that it changed."""
+        parked = self._pending_requests.get(request_id)
+        requester = parked[1].get("user_id") if parked is not None else None
+        approver = parked[1].get("approver_user_id") if parked is not None else None
+        result = self._resolve_escalation_unannounced(request_id, human_decision)
+        if parked is not None:
+            self._announce(request_id, "resolved", requester, result, approver)
+        return result
+
+    def _resolve_escalation_unannounced(self, request_id: str, human_decision: str = None) -> PipelineResult:
         """
         Completes a request previously parked by submit_request()
         when it reached ESCALATION_REQUIRED. human_decision is

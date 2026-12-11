@@ -39,6 +39,7 @@ from api.routes.audit import router as audit_router
 from api.routes.auth import router as auth_router
 from api.routes.governance import router as governance_router
 from api.routes.agents import router as agents_router
+from api.routes.ws import router as ws_router
 from api.routes.lifecycle import router as lifecycle_router
 from api.routes.health import public_router as public_health_router
 from api.routes.health import router as health_router
@@ -49,6 +50,7 @@ from auth.credentials import InMemoryCredentialStore
 from auth.passwords import PasswordService
 from auth.service import AuthService
 from auth.tokens import TokenService
+from core.event_hub import EventHub
 from core.orchestrator import RequestPipeline
 
 
@@ -86,6 +88,13 @@ def create_app(
     # /policy/documents routes answer 503.
     app.state.session_factory = session_factory
 
+    # Phase 6: live updates. One hub per app; the pipeline announces changes to it,
+    # and /ws fans them out to the right connected users.
+    app.state.event_hub = EventHub()
+    app.state.pipeline.event_hub = app.state.event_hub
+    # Browser origins allowed to open /ws (the same list CORS uses).
+    app.state.allowed_origins = list(cors_origins or [])
+
     # Day 101: browser access. None/empty means no CORS headers at all (the
     # safe default for tests and bare apps). Credentials stay OFF - callers
     # authenticate with a bearer token in a header, not a cookie - and the
@@ -109,6 +118,7 @@ def create_app(
     app.include_router(governance_router)
     app.include_router(lifecycle_router)
     app.include_router(agents_router)
+    app.include_router(ws_router)
     app.include_router(policy_router)
     app.include_router(policy_documents_router)
     return app
