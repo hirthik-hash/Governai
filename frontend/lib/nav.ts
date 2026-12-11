@@ -16,6 +16,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/lifecycle", label: "Workflow lifecycle", ready: true },
   { href: "/explain", label: "Explainability center", ready: true },
   { href: "/security", label: "Security & anomalies", adminOnly: true, ready: true },
+  { href: "/agents", label: "Agent monitoring", adminOnly: true, ready: true },
   { href: "/policy", label: "Policy Q&A", ready: true },
   { href: "/policy/library", label: "Policy library", adminOnly: true, ready: true },
   { href: "/system", label: "System health", adminOnly: true, ready: true },
