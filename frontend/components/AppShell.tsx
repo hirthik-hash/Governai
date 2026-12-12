@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { BackendStatus } from "@/components/BackendStatus";
+import { LiveIndicator } from "@/components/LiveIndicator";
 import { useAuth } from "@/lib/auth-context";
 import { NAV_ITEMS } from "@/lib/nav";
 
@@ -64,6 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <div className="space-y-3 md:mt-auto">
           <BackendStatus compact />
+          <LiveIndicator />
           <div className="text-sm">
             <p className="font-medium">{user.name}</p>
             <p className="text-xs text-zinc-500">

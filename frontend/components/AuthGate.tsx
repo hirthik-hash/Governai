@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { AppShell } from "@/components/AppShell";
+import { LiveProvider } from "@/components/LiveProvider";
 import { SignInScreen } from "@/components/SignInScreen";
 import { ApiError, getCurrentUser } from "@/lib/api";
 import { AuthContext } from "@/lib/auth-context";
@@ -107,7 +108,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={{ token, user: current.user, signOut: clearToken }}>
-      <AppShell>{children}</AppShell>
+      <LiveProvider token={token}>
+        <AppShell>{children}</AppShell>
+      </LiveProvider>
     </AuthContext.Provider>
   );
 }

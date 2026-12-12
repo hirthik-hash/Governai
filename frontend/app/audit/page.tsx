@@ -7,6 +7,7 @@ import { Badge } from "@/components/Badge";
 import { RecordDetails } from "@/components/RecordDetails";
 import { ApiError, getAuditSummary, listAudit } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useLiveVersion } from "@/lib/live";
 import { field, formatTime } from "@/lib/format";
 import type { AuditFilters, AuditList, AuditSortKey, AuditSummary } from "@/lib/types";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, ERROR_TEXT, INPUT, LABEL } from "@/lib/ui";
@@ -76,6 +77,7 @@ export default function AuditPage() {
   const [query, setQuery] = useState<Query>({ filters: toFilters(EMPTY_DRAFT) });
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [expanded, setExpanded] = useState<number | null>(null);
+  const liveVersion = useLiveVersion("requests");
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -96,7 +98,7 @@ export default function AuditPage() {
     return () => {
       cancelled = true;
     };
-  }, [token, query, isAdmin]);
+  }, [token, query, isAdmin, liveVersion]);
 
   if (!isAdmin) {
     return (
