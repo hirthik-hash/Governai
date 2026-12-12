@@ -30,6 +30,7 @@ from api.policy_schemas import (
     PolicyConflictsResponse,
     PolicyQuestion,
 )
+from api.rate_limits import limit_per_user
 from auth.service import Principal
 from core.orchestrator import RequestPipeline
 
@@ -38,6 +39,9 @@ router = APIRouter(prefix="/policy", tags=["policy"])
 # Each conflict candidate is one Ollama call, so the API bounds how many
 # a single admin request may trigger.
 MAX_CONFLICT_CANDIDATES = 50
+
+# AI-backed routes cost real model time, so each signed-in user gets a per-minute allowance.
+limit_ai = limit_per_user("ai", "ai_per_minute")
 
 
 def _raise_for_failure(result: AgentResult) -> None:
@@ -56,7 +60,7 @@ def _raise_for_failure(result: AgentResult) -> None:
 @router.post(
     "/ask",
     response_model=PolicyAnswerResponse,
-    dependencies=[Depends(get_current_principal)],
+    dependencies=[Depends(get_current_principal), Depends(limit_ai)],
 )
 def ask_policy_question(
     body: PolicyQuestion,
@@ -87,7 +91,11 @@ def detect_policy_conflicts(
     return PolicyConflictsResponse(**result.data, reasoning=result.reasoning)
 
 
-@router.get("/explanations/{request_id}", response_model=DecisionExplanationResponse)
+@router.get(
+    "/explanations/{request_id}",
+    response_model=DecisionExplanationResponse,
+    dependencies=[Depends(limit_ai)],
+)
 def explain_decision(
     request_id: str,
     principal: Principal = Depends(get_current_principal),

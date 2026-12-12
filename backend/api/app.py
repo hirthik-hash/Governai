@@ -40,6 +40,7 @@ from api.routes.auth import router as auth_router
 from api.routes.governance import router as governance_router
 from api.routes.agents import router as agents_router
 from api.routes.ws import router as ws_router
+from api.security_middleware import BodySizeLimitMiddleware, SecurityHeadersMiddleware
 from api.routes.lifecycle import router as lifecycle_router
 from api.routes.health import public_router as public_health_router
 from api.routes.health import router as health_router
@@ -51,6 +52,7 @@ from auth.passwords import PasswordService
 from auth.service import AuthService
 from auth.tokens import TokenService
 from core.event_hub import EventHub
+from core.rate_limit import RateLimitConfig
 from core.orchestrator import RequestPipeline
 
 
@@ -61,11 +63,17 @@ def create_app(
     policy_agent: PolicyIntelligenceAgent = None,
     session_factory: sessionmaker = None,
     cors_origins: list[str] = None,
+    rate_limiter=None,
+    rate_limit_config: RateLimitConfig = None,
+    docs_enabled: bool = True,
 ) -> FastAPI:
     app = FastAPI(
         title="GovernAI",
         version="0.3.0-dev",
         description="FSM-governed access decisions. AI advises; the FSM decides.",
+        docs_url="/docs" if docs_enabled else None,
+        redoc_url="/redoc" if docs_enabled else None,
+        openapi_url="/openapi.json" if docs_enabled else None,
     )
 
     app.state.pipeline = pipeline or RequestPipeline()
@@ -95,6 +103,11 @@ def create_app(
     # Browser origins allowed to open /ws (the same list CORS uses).
     app.state.allowed_origins = list(cors_origins or [])
 
+    # Phase 7: abuse protection. None means no limits (the default, and every test before
+    # Phase 7); api/bootstrap.py passes a Redis-backed limiter.
+    app.state.rate_limiter = rate_limiter
+    app.state.rate_limit_config = rate_limit_config or RateLimitConfig()
+
     # Day 101: browser access. None/empty means no CORS headers at all (the
     # safe default for tests and bare apps). Credentials stay OFF - callers
     # authenticate with a bearer token in a header, not a cookie - and the
@@ -109,6 +122,9 @@ def create_app(
             allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
             allow_headers=["Authorization", "Content-Type"],
         )
+
+    app.add_middleware(BodySizeLimitMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
 
     app.include_router(public_health_router)
     app.include_router(auth_router)

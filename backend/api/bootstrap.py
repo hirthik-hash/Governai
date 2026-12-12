@@ -23,6 +23,7 @@ from auth.service import AuthService
 from auth.tokens import TokenService
 from core.config import DEFAULT_JWT_SECRET, Settings, settings
 from core.distributed_lock import DistributedLock
+from core.rate_limit import RateLimitConfig, RedisRateLimiter
 from core.orchestrator import RequestPipeline
 from core.redis_client import make_redis_client
 from data.demo_data import DEMO_ADMIN_USER_IDS, DEMO_RESOURCES, DEMO_USERS
@@ -149,4 +150,7 @@ def build_app(
         policy_agent=policy_agent,
         session_factory=session_factory,
         cors_origins=app_settings.cors_allowed_origins,
+        rate_limiter=RedisRateLimiter(redis_client),
+        rate_limit_config=RateLimitConfig.from_settings(app_settings),
+        docs_enabled=app_settings.is_local(),
     )

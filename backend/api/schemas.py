@@ -37,12 +37,12 @@ class RequestSubmission(BaseModel):
     """
     model_config = ConfigDict(extra="forbid")
 
-    user_id: Optional[str] = None
-    request_id: Optional[str] = None
-    resource_id: Optional[str] = None
-    resource_name: Optional[str] = None
-    urgency: Optional[str] = None
-    location: Optional[str] = None
+    user_id: Optional[str] = Field(default=None, max_length=64)
+    request_id: Optional[str] = Field(default=None, max_length=100, pattern=r"^[A-Za-z0-9._:-]+$")
+    resource_id: Optional[str] = Field(default=None, max_length=64)
+    resource_name: Optional[str] = Field(default=None, max_length=200)
+    urgency: Optional[str] = Field(default=None, max_length=50)
+    location: Optional[str] = Field(default=None, max_length=100)
 
 
 class ResolveRequest(BaseModel):

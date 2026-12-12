@@ -25,6 +25,7 @@ Day 86 question deferred to Day 89 (retrieval) - see the roadmap's own
 """
 
 from dataclasses import dataclass
+import zipfile
 from pathlib import Path
 
 import pypdf
@@ -35,6 +36,13 @@ from sqlalchemy.orm import Session
 
 from database.repositories import PolicyRepository
 
+# Limits on what one uploaded document may contain (Phase 7). They bound memory, database rows
+# and prompt size; real policy documents are nowhere near them.
+MAX_PDF_PAGES = 500
+MAX_PARAGRAPHS = 5000
+MAX_PARAGRAPH_CHARS = 5000
+MAX_DOCX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
+MAX_DOCX_ENTRIES = 2000
 MIN_CHUNK_LENGTH = 1  # a paragraph of just whitespace or a stray bullet char is not a real chunk
 
 
@@ -65,7 +73,11 @@ def extract_paragraphs(file_path: str) -> ExtractedDocument:
 def _clean_paragraphs(raw_paragraphs: list[str]) -> list[str]:
     """Strips whitespace and drops anything that is empty once stripped - preserves order."""
     cleaned = [p.strip() for p in raw_paragraphs]
-    return [p for p in cleaned if len(p) >= MIN_CHUNK_LENGTH]
+    # Over-long paragraphs are cut rather than refused: they only bound how much text one chunk can hold.
+    kept = [p[:MAX_PARAGRAPH_CHARS] for p in cleaned if len(p) >= MIN_CHUNK_LENGTH]
+    if len(kept) > MAX_PARAGRAPHS:
+        raise DocumentParsingError(f"The document has {len(kept)} paragraphs; the limit is {MAX_PARAGRAPHS}")
+    return kept
 
 
 def _extract_from_pdf(file_path: str) -> ExtractedDocument:
@@ -76,6 +88,9 @@ def _extract_from_pdf(file_path: str) -> ExtractedDocument:
 
     if reader.is_encrypted:
         raise DocumentParsingError(f"PDF {file_path} is encrypted/password-protected - cannot extract text")
+
+    if len(reader.pages) > MAX_PDF_PAGES:
+        raise DocumentParsingError(f"PDF {file_path} has {len(reader.pages)} pages; the limit is {MAX_PDF_PAGES}")
 
     paragraphs: list[str] = []
     try:
@@ -92,8 +107,27 @@ def _extract_from_pdf(file_path: str) -> ExtractedDocument:
     return ExtractedDocument(paragraphs=_clean_paragraphs(paragraphs), page_or_section_count=len(reader.pages))
 
 
+def _check_docx_is_safe(file_path: str) -> None:
+    """
+    A DOCX is a zip archive, so refuse one that would unpack into something huge (a decompression
+    bomb) BEFORE handing it to the parser. The sizes come from the archive's own headers, and
+    Python's zipfile never reads past an entry's declared size, so they cannot be understated.
+    """
+    try:
+        with zipfile.ZipFile(file_path) as archive:
+            entries = archive.infolist()
+    except zipfile.BadZipFile as error:
+        raise DocumentParsingError(f"DOCX {file_path} is not a valid archive") from error
+    if len(entries) > MAX_DOCX_ENTRIES:
+        raise DocumentParsingError(f"DOCX {file_path} has {len(entries)} parts; the limit is {MAX_DOCX_ENTRIES}")
+    unpacked = sum(entry.file_size for entry in entries)
+    if unpacked > MAX_DOCX_UNCOMPRESSED_BYTES:
+        raise DocumentParsingError(f"DOCX {file_path} would unpack to {unpacked} bytes; the limit is {MAX_DOCX_UNCOMPRESSED_BYTES}")
+
+
 def _extract_from_docx(file_path: str) -> ExtractedDocument:
     try:
+        _check_docx_is_safe(file_path)
         document = DocxDocument(file_path)
     except Exception as error:
         raise DocumentParsingError(f"Could not open DOCX {file_path}: {error}") from error

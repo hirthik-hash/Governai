@@ -7,10 +7,14 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 
 from api.dependencies import get_current_principal, get_pipeline
 from api.schemas import PendingEscalationsResponse, PipelineResponse, RequestSubmission, ResolveRequest
+from api.rate_limits import limit_per_user
 from auth.service import Principal
 from core.orchestrator import RequestPipeline
 
 router = APIRouter(prefix="/requests", tags=["requests"])
+
+# Each access request runs the whole pipeline, so each signed-in user gets a per-minute allowance.
+limit_submit = limit_per_user("submit", "submit_per_minute")
 
 # PipelineResult.status -> HTTP status. "denied" is 200 on purpose:
 # the request was processed correctly and the governance decision is
@@ -26,7 +30,7 @@ STATUS_TO_HTTP = {
 }
 
 
-@router.post("", response_model=PipelineResponse)
+@router.post("", response_model=PipelineResponse, dependencies=[Depends(limit_submit)])
 async def submit_request(
     body: RequestSubmission,
     response: Response,

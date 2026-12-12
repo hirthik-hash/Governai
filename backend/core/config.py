@@ -7,6 +7,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # still the configured value.
 DEFAULT_JWT_SECRET = "dev-only-secret-change-before-any-real-deployment"
 
+# Environments where the API docs are served (and, in a later step, demo data is allowed).
+LOCAL_ENVIRONMENTS = ("development", "test")
+
 
 class Settings(BaseSettings):
     """
@@ -54,6 +57,16 @@ class Settings(BaseSettings):
 
     # Logging
     log_level: str = "INFO"
+
+    # Abuse protection (Phase 7). See core/rate_limit.py.
+    rate_limit_window_seconds: int = 900     # sign-in failures are counted over 15 minutes
+    rate_limit_login_failures: int = 5       # per user id and client address
+    rate_limit_login_ip_failures: int = 30   # per client address, whatever the user id
+    rate_limit_ai_per_minute: int = 20       # AI-backed routes, per signed-in user
+    rate_limit_submit_per_minute: int = 60   # access requests, per signed-in user
+
+    def is_local(self) -> bool:
+        return self.app_env in LOCAL_ENVIRONMENTS
 
     def is_production(self) -> bool:
         return self.app_env == "production"
