@@ -13,7 +13,7 @@ export function Timeline({ timeline }: { timeline: RequestTimeline }) {
         {timeline.final_decision && <Badge value={timeline.final_decision} />}
       </div>
 
-      <ol className="space-y-3 border-l border-zinc-200 pl-5 dark:border-zinc-800">
+      <ol aria-label="Request timeline" className="space-y-3 border-l border-zinc-200 pl-5 dark:border-zinc-800">
         {timeline.steps.map((step) => {
           const isBlock = step.entry_type === "safe_mode_block";
           return (

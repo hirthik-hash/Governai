@@ -305,3 +305,28 @@ Status: complete. The Next.js app in `frontend/` is a thin client over the FastA
 - The shared demo password and the demo users are for development only.
 - `GET /requests/lifecycle` reads the whole decision log on each call, which is fine at this scale.
 - Policy retrieval is keyword overlap, not embeddings.
+---
+
+## Phase 6 - Live updates and end-to-end tests
+
+Status: complete.
+
+### Live updates
+
+- The backend serves a WebSocket at `/ws`. The client sends its access token as the first message (never in the URL), within a few seconds. The server also checks the browser's Origin against the CORS allow-list, so another website cannot open the socket with a logged-in browser.
+- An event is a hint: a topic (`requests` or `system`), an action, and a request id. It carries no decision data. The page refetches through the normal REST routes, so every permission check stays where it already was.
+- Each event is delivered only to its audience: the request's owner, its approver, and admins (system events go to admins only). Nobody else learns another person's request id.
+- The pipeline announces a change after it has been saved, once per submit or resolve, and an announcement failure can never affect a decision. Health evaluations that change the system state are announced too.
+- Every 25 seconds the server re-checks the token and sends a ping, so an expired session or a changed role closes the socket. A client that falls behind gets a single resync message instead of a growing backlog.
+- In the app, one shared connection feeds `useLoad` and `useLoadWith`. Bursts of events merge into one refetch, the previous data stays on screen while it refreshes, and the connection reconnects with backoff and refetches everything after a gap. The sidebar shows whether live updates are on.
+
+### End-to-end tests
+
+- `npm run e2e` (in `frontend/`) runs a Playwright suite against its own backend (port 8011, empty SQLite file, Redis database 1) and a production frontend build (port 3100). It covers sign-in and roles, the request and approval flow, the admin views, the theme toggle, and the live-update behaviour including who does not receive an event.
+- Stop `npm run dev` first, because the e2e frontend build shares the `.next` folder.
+
+### Known gaps
+
+- The event hub lives inside one backend process. Running several workers would need the events relayed between them, for example through Redis pub/sub.
+- Changes to the policy library are not announced; those pages refresh manually.
+- The e2e suite does not cover AI answers, because they need a running Ollama model.

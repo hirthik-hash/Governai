@@ -26,3 +26,14 @@ The Next.js client for GovernAI, an access-governance engine where AI advises an
 - Data loading goes through `useLoad` and `useLoadWith`, which never show a stale response.
 - Admin-only pages check the role themselves. The backend enforces it regardless.
 - Never run `npm audit fix --force`.
+
+## End-to-end tests
+
+`npm run e2e` runs a browser test suite (Playwright, Chromium) against its own backend, database and frontend, so it never touches development data.
+
+- It uses backend port 8011 with an empty SQLite file in `e2e/.tmp` and Redis database 1, and a production build of the frontend on port 3100.
+- Stop `npm run dev` first: the e2e frontend build shares the `.next` folder.
+- Redis must be running: `docker compose up redis -d` from the repo root.
+- The first run downloads Chromium: `npx playwright install chromium`.
+- After a failing run, `npm run e2e:report` opens the report, with a trace for each failed test.
+- AI features are not covered, because they need a running Ollama model.
