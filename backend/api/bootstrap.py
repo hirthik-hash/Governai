@@ -46,10 +46,10 @@ def build_app(
     passwords: PasswordService = None,
     redis_client: redis.Redis = None,
 ) -> FastAPI:
-    if app_settings.is_production() and app_settings.jwt_secret_key == DEFAULT_JWT_SECRET:
+    if not app_settings.is_local() and app_settings.jwt_secret_key == DEFAULT_JWT_SECRET:
         raise RuntimeError(
             "JWT_SECRET_KEY is still the public development default. "
-            "Set a private value (at least 32 characters) when APP_ENV=production."
+            "Set a private value (at least 32 characters) unless APP_ENV is development or test."
         )
 
     # Day 80: fail loud and immediately if Redis is unreachable, rather
@@ -72,7 +72,7 @@ def build_app(
     check_schema(engine)
     session_factory = make_session_factory(engine)
 
-    development = not app_settings.is_production()
+    development = app_settings.is_local()
     if development:
         with session_scope(session_factory) as session:
             seed_database(session, users=DEMO_USERS, resources=DEMO_RESOURCES)

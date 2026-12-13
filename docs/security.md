@@ -1,7 +1,7 @@
 # GovernAI - Security review
 
-Phase 7. Written from a review of the code, not a penetration test. Findings are marked fixed,
-accepted (with the reason), or open.
+Phase 7. Written from a review of the code and a scan of its dependencies, not from a penetration test.
+Findings are marked fixed, accepted (with the reason), or open.
 
 ## Principles the design already follows
 
@@ -10,7 +10,8 @@ accepted (with the reason), or open.
 - Authentication is verified on every request. The caller's API role is looked up fresh each time, never
   read from the token, so a role change or a deleted user takes effect at once.
 - Tokens use an explicit algorithm allow-list and require exp, iat, sub and iss. The signing secret must be
-  at least 32 characters, and the app refuses to start in production with the public development secret.
+  at least 32 characters, and the app refuses to start outside a local environment with the public
+  development secret.
 - Passwords are hashed with Argon2id. Sign-in spends the same time whether or not the user exists, fails
   with one message, and caps the length of what it will hash.
 - A request that is not yours returns the same 404 as one that does not exist, so request ids are not
@@ -19,21 +20,41 @@ accepted (with the reason), or open.
   credentials. WebSocket connections check the browser's Origin and authenticate with the first message,
   never with a token in the URL.
 - Error responses from the AI layer never include internal addresses.
+- No secrets or local databases are tracked in git. The only tracked file that looks like one is
+  backend/.env.example, which holds the public demo values.
 
 ## Findings fixed in this phase
 
 | Finding | Risk | Fix |
 |---|---|---|
 | Sign-in had no throttling, so passwords could be guessed without limit | High | Failed sign-ins are counted per (address, user id) and per address in Redis. Five failures per user and thirty per address in 15 minutes give 429 with Retry-After, before any hashing. Successes reset the count. |
+| Demo users, the demo password and the public development signing secret were allowed in any environment not named exactly "production", so a value such as "prod" or "Production" would have shipped them | High | Only APP_ENV development or test (any capitalisation) is treated as local. Every other value gets no demo data and no API docs, and refuses to start with the development signing secret. |
+| Dependencies with known vulnerabilities (see below) | High | Upgraded, then re-scanned. |
 | AI-backed and submit routes were unthrottled, so one user could queue unlimited slow model calls | Medium | Per-user per-minute allowances: 20 for AI routes, 60 for access requests. |
 | Policy uploads were limited only by file size, so a crafted DOCX or PDF could exhaust memory | Medium | Limits on PDF pages, DOCX parts and unpacked size (checked before parsing), paragraph count and paragraph length. |
-| Request fields had no length limits and request ids no format | Low | Length caps on every free-text field and a character set for request ids. |
 | No ceiling on request body size | Medium | 1 MB for ordinary requests, 11 MB for the upload route, enforced before the body is read. |
+| Request fields had no length limits and request ids no format | Low | Length caps on every free-text field and a character set for request ids. |
 | No security headers on the API or the web app | Low | nosniff, no-frame, no-referrer and no-store on the API. A content security policy, frame, referrer and permissions headers on the web app, and X-Powered-By removed. |
-| The interactive API docs were served in every environment | Low | Docs and the OpenAPI document are served only when the environment is development or test. |
+| The interactive API docs were served in every environment | Low | Docs and the OpenAPI document are served only in a local environment. |
 
 If the rate-limit store (Redis) is unreachable, limiting lapses and the problem is logged, rather than
 locking everyone out. That is a deliberate availability trade-off.
+
+## Dependency audit
+
+Scanned with npm audit and pip-audit on the day this phase was reviewed.
+
+| Package | Found | Why it matters here | Action |
+|---|---|---|---|
+| Next.js 16.3.4 | 17 advisories, one critical, including remote code execution paths | A self-hosted Next.js server exposes an image optimizer by default even when no page uses images | Upgraded to 16.5.1 |
+| pypdf 6.19.0 | 18 advisories | Parses uploaded policy PDFs (admin only) | Upgraded to 6.21.4 |
+| PyJWT 2.14.0 | 2 advisories | Verifies every login token | Upgraded to 2.15.0 |
+| Pillow 12.3.0 | 42 advisories | Installed only as a dependency of reportlab, which the tests use to make PDFs. No upload path uses it. | Upgraded to 13.0.0 |
+| certifi 2026.7.22 | 1 advisory | CA bundle for outgoing HTTPS | Upgraded to 2026.10.18 |
+| cross-spawn, brace-expansion, minimatch, source-map-js, sharp | Development tooling and the build chain, not reachable by users | | Updated within their allowed versions by npm audit fix (never --force) |
+
+Advisories appear over time. Re-run `npm audit --omit=dev` in frontend and
+`pip-audit -r backend/requirements.txt --no-deps` before each release.
 
 ## Accepted risks, and why
 
@@ -45,15 +66,23 @@ locking everyone out. That is a deliberate availability trade-off.
 - The content security policy allows inline scripts, because Next.js and the theme script need them. A
   nonce-based policy would be stricter.
 - Rate limits count the address the server sees. Behind a reverse proxy every client looks like the proxy
-  until trusted forwarding headers are configured. Do that when deploying (Phase 8).
+  until trusted forwarding headers are configured. Do that when deploying.
 - Fixed rate-limit windows let a client fit up to twice the allowance across a window boundary.
 - The live-update hub lives in one process, so the app must run as a single worker.
-- Demo users and the demo password exist whenever the environment is development or test.
+- Demo users and the demo password exist whenever APP_ENV is development or test. They never exist
+  elsewhere.
 
-## Open items
+## Open items for deployment
 
-- Dependency audit results (npm and pip) are reviewed in the next step.
-- Make demo-user seeding refuse any environment that is not development or test, and refuse the
-  development JWT secret outside those environments.
-- Serve everything over HTTPS in deployment, with HSTS, and set the uvicorn WebSocket size limit
-  (--ws-max-size) to a few kilobytes, since the default allows 16 MiB in an unauthenticated first message.
+- Serve everything over HTTPS, with HSTS.
+- Configure trusted proxy headers so rate limits see real client addresses.
+- Start uvicorn with a small --ws-max-size (a few kilobytes): the default allows 16 MiB in an
+  unauthenticated first WebSocket message.
+- Decide on token revocation and a nonce-based content security policy.
+## Audit results after the upgrades
+
+Re-scanned on 13 December 2026:
+
+- npm audit, production dependencies: no known vulnerabilities
+- npm audit, everything: no known vulnerabilities
+- pip-audit of backend/requirements.txt: no known vulnerabilities

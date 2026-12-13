@@ -66,7 +66,7 @@ class Settings(BaseSettings):
     rate_limit_submit_per_minute: int = 60   # access requests, per signed-in user
 
     def is_local(self) -> bool:
-        return self.app_env in LOCAL_ENVIRONMENTS
+        return self.app_env.strip().lower() in LOCAL_ENVIRONMENTS
 
     def is_production(self) -> bool:
         return self.app_env == "production"
