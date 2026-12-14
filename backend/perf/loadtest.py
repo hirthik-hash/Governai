@@ -9,7 +9,7 @@ never touches your development database, your dev backend or Redis database 0.
 
 Run from backend/ with the project's venv python:
 
-    python perf\loadtest.py --out C:\dev\perf-results.md
+    python perf/loadtest.py --out perf-results.md
 
 Scenario groups (choose with --only; the default is all of them):
   baseline         healthz, sign-in (Argon2), an authenticated read
@@ -142,7 +142,7 @@ def log(message: str) -> None:
 class Server:
     """A throwaway backend process."""
 
-    def __init__(self, port: int, db_path: Path, redis_url: str, log_level: str, log_path: Path):
+    def __init__(self, port: int, db_path: Path, redis_url: str, log_level: str, log_path: Path, extra_env: Optional[dict] = None):
         self.port = port
         self.base_url = f"http://127.0.0.1:{port}"
         self._db_path = db_path
@@ -150,6 +150,7 @@ class Server:
         self._log_level = log_level
         self._log_path = log_path
         self._process: Optional[subprocess.Popen] = None
+        self._extra_env = extra_env or {}
         self._log_file = None
 
     def start(self) -> float:
@@ -165,6 +166,7 @@ class Server:
             "RATE_LIMIT_AI_PER_MINUTE": "1000000",
             "PYTHONUNBUFFERED": "1",
         })
+        env.update(self._extra_env)
         self._log_file = open(self._log_path, "ab")
         started = time.perf_counter()
         self._process = subprocess.Popen(
@@ -536,6 +538,7 @@ def header_section(args: argparse.Namespace, startup_seconds: float) -> str:
         ["Server", "one uvicorn worker (one process), a SQLite file, Redis"],
         ["Application log level", args.log_level],
         ["Rate limits", "raised, so the limiter does not shape the numbers"],
+        ["Extra settings", ", ".join(f"{key}={value}" for key, value in args.env_pairs.items()) or "none"],
         ["Start-up with an empty database", f"{startup_seconds:.1f} s"],
     ]
     title = "GovernAI performance baseline" + (f" - {args.label}" if args.label else "")
@@ -554,7 +557,7 @@ async def run(args: argparse.Namespace) -> None:
     data: dict = {}
     with tempfile.TemporaryDirectory(prefix="governai-loadtest-", ignore_cleanup_errors=True) as tmp:
         tmp_path = Path(tmp)
-        server = Server(args.port, tmp_path / "loadtest.db", args.redis_url, args.log_level, tmp_path / "server.log")
+        server = Server(args.port, tmp_path / "loadtest.db", args.redis_url, args.log_level, tmp_path / "server.log", args.env_pairs)
         log(f"Starting a throwaway backend on port {args.port} ...")
         startup_seconds = server.start()
         log(f"Ready in {startup_seconds:.1f} s")
@@ -617,7 +620,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--ws-sockets", default="25,100,300", help="numbers of live-update sockets to test")
     parser.add_argument("--port", type=int, default=8012)
     parser.add_argument("--redis-url", default="redis://localhost:6379/2")
-    return parser.parse_args()
+    parser.add_argument("--env", action="append", default=[], metavar="KEY=VALUE",
+                        help="an extra environment setting for the spawned backend (repeatable)")
+    args = parser.parse_args()
+    args.env_pairs = dict(item.split("=", 1) for item in args.env)
+    return args
 
 
 if __name__ == "__main__":

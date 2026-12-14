@@ -1,5 +1,7 @@
 # backend/core/config.py
 
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # The built-in development secret. It is public (it is in this file), so
@@ -27,6 +29,15 @@ class Settings(BaseSettings):
 
     # Database (Phase 3+)
     database_url: str = "sqlite:///./governai_dev.db"
+
+    # How SQLite waits for the disk (Phase 7). The defaults keep the behaviour of every earlier phase.
+    #   journal_mode  DELETE (the SQLite default) or WAL (readers and writers do not block each other,
+    #                 and a commit syncs the disk once instead of several times)
+    #   synchronous   FULL (a commit survives a power cut) or NORMAL (in WAL mode the database stays
+    #                 consistent, but the last few commits can be lost in a power cut)
+    # They apply to file databases only. Set them with SQLITE_JOURNAL_MODE and SQLITE_SYNCHRONOUS.
+    sqlite_journal_mode: Literal["DELETE", "WAL"] = "DELETE"
+    sqlite_synchronous: Literal["FULL", "NORMAL"] = "FULL"
 
     # Redis (Phase 3+)
     redis_url: str = "redis://localhost:6379/0"

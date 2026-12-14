@@ -67,7 +67,7 @@ def build_app(
             "start it (e.g. `docker compose up redis`) before running the app."
         ) from error
 
-    engine = make_engine(app_settings.database_url)
+    engine = make_engine(app_settings.database_url, app_settings.sqlite_journal_mode, app_settings.sqlite_synchronous)
     init_db(engine)
     check_schema(engine)
     session_factory = make_session_factory(engine)

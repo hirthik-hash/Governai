@@ -20,8 +20,13 @@ from database.models import Base
 
 _IN_MEMORY_SQLITE_URLS = ("sqlite://", "sqlite:///:memory:")
 
+# The only values make_engine() accepts. They are put into a PRAGMA statement, so this whitelist is
+# what keeps them safe. "synchronous=OFF" is deliberately not offered: it can corrupt the database.
+SQLITE_JOURNAL_MODES = ("DELETE", "WAL")
+SQLITE_SYNCHRONOUS_MODES = ("FULL", "NORMAL")
 
-def make_engine(url: Optional[str] = None) -> Engine:
+
+def make_engine(url: Optional[str] = None, journal_mode: str = "DELETE", synchronous: str = "FULL") -> Engine:
     """
     Builds an Engine for `url` (default: settings.database_url).
 
@@ -34,6 +39,10 @@ def make_engine(url: Optional[str] = None) -> Engine:
         silently IGNORES foreign keys unless asked.
     """
     url = url or settings.database_url
+    if journal_mode not in SQLITE_JOURNAL_MODES:
+        raise ValueError(f"journal_mode must be one of {SQLITE_JOURNAL_MODES}, got {journal_mode!r}")
+    if synchronous not in SQLITE_SYNCHRONOUS_MODES:
+        raise ValueError(f"synchronous must be one of {SQLITE_SYNCHRONOUS_MODES}, got {synchronous!r}")
     kwargs: dict = {}
 
     is_sqlite = url.startswith("sqlite")
@@ -49,6 +58,10 @@ def make_engine(url: Optional[str] = None) -> Engine:
         def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
             cursor = dbapi_connection.cursor()
             cursor.execute("PRAGMA foreign_keys=ON")
+            if url not in _IN_MEMORY_SQLITE_URLS:
+                # How long a commit waits for the disk (see core/config.py).
+                cursor.execute(f"PRAGMA journal_mode={journal_mode}")
+                cursor.execute(f"PRAGMA synchronous={synchronous}")
             cursor.close()
 
     return engine
