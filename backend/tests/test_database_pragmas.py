@@ -71,11 +71,11 @@ def test_foreign_keys_stay_on(engines, db_url):
     assert pragma(engine, "foreign_keys") == 1
 
 
-def test_settings_default_to_the_old_behaviour_and_accept_the_allowed_values():
+def test_settings_default_to_wal_with_full_durability_and_accept_the_allowed_values():
     defaults = Settings(_env_file=None)
     chosen = Settings(_env_file=None, sqlite_journal_mode="WAL", sqlite_synchronous="NORMAL")
 
-    assert (defaults.sqlite_journal_mode, defaults.sqlite_synchronous) == ("DELETE", "FULL")
+    assert (defaults.sqlite_journal_mode, defaults.sqlite_synchronous) == ("WAL", "FULL")
     assert (chosen.sqlite_journal_mode, chosen.sqlite_synchronous) == ("WAL", "NORMAL")
 
 

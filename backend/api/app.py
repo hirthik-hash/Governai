@@ -41,6 +41,7 @@ from api.routes.governance import router as governance_router
 from api.routes.agents import router as agents_router
 from api.routes.ws import router as ws_router
 from api.security_middleware import BodySizeLimitMiddleware, SecurityHeadersMiddleware
+from api.routes.lifecycle import build_lifecycle_index
 from api.routes.lifecycle import router as lifecycle_router
 from api.routes.health import public_router as public_health_router
 from api.routes.health import router as health_router
@@ -100,6 +101,10 @@ def create_app(
     # and /ws fans them out to the right connected users.
     app.state.event_hub = EventHub()
     app.state.pipeline.event_hub = app.state.event_hub
+
+    # Phase 7: the request lifecycle list is served from an in-memory index, filled from the decision
+    # log now and kept current by the decision logger (None if the logger cannot notify listeners).
+    app.state.lifecycle_index = build_lifecycle_index(app.state.pipeline, session_factory)
     # Browser origins allowed to open /ws (the same list CORS uses).
     app.state.allowed_origins = list(cors_origins or [])
 

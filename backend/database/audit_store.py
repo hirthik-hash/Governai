@@ -52,9 +52,10 @@ class PersistentDecisionLogger(DecisionLogger):
     """
     Drop-in replacement for DecisionLogger: SystemAwareRequestProcessor
     calls the same three log_*() methods and does not know persistence is
-    happening. Each call still updates the in-memory lists the base class
-    keeps (all_entries() etc. keep working unchanged, e.g. for tests) and
-    additionally writes the entry to the database.
+    happening. Every entry is written to the database FIRST and only then
+    kept in memory and announced to listeners (Phase 7), so a listener never
+    hears about an entry that was not saved, and a failed save leaves nothing
+    behind. all_entries() etc. keep working unchanged, e.g. for tests.
     """
 
     def __init__(self, session_factory: sessionmaker):
@@ -65,14 +66,6 @@ class PersistentDecisionLogger(DecisionLogger):
         with session_scope(self._session_factory) as session:
             DecisionLogRepository(session).add(entry)
 
-    def log_request_transition(self, request_id: str, record) -> None:
-        super().log_request_transition(request_id, record)
-        self._persist(self.all_entries()[-1])
-
-    def log_system_transition(self, record) -> None:
-        super().log_system_transition(record)
-        self._persist(self.all_entries()[-1])
-
-    def log_safe_mode_block(self, request_id: str, description: str, context: dict) -> None:
-        super().log_safe_mode_block(request_id, description, context)
-        self._persist(self.all_entries()[-1])
+    def _record(self, entry: LogEntry) -> None:
+        self._persist(entry)
+        super()._record(entry)

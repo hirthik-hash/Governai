@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+import logging
 from enum import Enum
 
 
@@ -31,9 +32,10 @@ class DecisionLogger:
 
     def __init__(self):
         self._entries: list[LogEntry] = []
+        self._listeners: list = []
 
     def log_request_transition(self, request_id: str, record) -> None:
-        self._entries.append(LogEntry(
+        self._record(LogEntry(
             entry_type=LogEntryType.REQUEST_TRANSITION,
             timestamp=record.timestamp,
             description=record.description,
@@ -44,7 +46,7 @@ class DecisionLogger:
         ))
 
     def log_system_transition(self, record) -> None:
-        self._entries.append(LogEntry(
+        self._record(LogEntry(
             entry_type=LogEntryType.SYSTEM_TRANSITION,
             timestamp=record.timestamp,
             description=record.description,
@@ -54,13 +56,33 @@ class DecisionLogger:
         ))
 
     def log_safe_mode_block(self, request_id: str, description: str, context: dict) -> None:
-        self._entries.append(LogEntry(
+        self._record(LogEntry(
             entry_type=LogEntryType.SAFE_MODE_BLOCK,
             timestamp=datetime.now(timezone.utc).isoformat(),
             description=description,
             request_id=request_id,
             context_snapshot=dict(context),
         ))
+
+    def add_listener(self, listener) -> None:
+        """
+        Calls listener(entry) after every entry is recorded (Phase 7). It keeps derived views, such as
+        the request lifecycle index, current without re-reading the whole log. A listener that raises
+        is logged and skipped: it can never be allowed to affect a decision.
+        """
+        self._listeners.append(listener)
+
+    def _record(self, entry: LogEntry) -> None:
+        """The one place an entry is stored. A subclass that saves entries elsewhere overrides this."""
+        self._entries.append(entry)
+        self._notify(entry)
+
+    def _notify(self, entry: LogEntry) -> None:
+        for listener in list(self._listeners):
+            try:
+                listener(entry)
+            except Exception:
+                logging.getLogger("governai.decision_logger").warning("a decision-log listener failed", exc_info=True)
 
     def all_entries(self) -> list[LogEntry]:
         return list(self._entries)
