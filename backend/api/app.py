@@ -27,7 +27,9 @@ serialization is what keeps the shared in-memory state race-free.
 Run a SINGLE uvicorn worker until state moves to Redis/DB (Days 80-81).
 """
 
+import logging
 import secrets
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -40,6 +42,7 @@ from api.routes.auth import router as auth_router
 from api.routes.governance import router as governance_router
 from api.routes.agents import router as agents_router
 from api.routes.ws import router as ws_router
+from api.request_id_middleware import RequestIdMiddleware
 from api.security_middleware import BodySizeLimitMiddleware, SecurityHeadersMiddleware
 from api.routes.lifecycle import build_lifecycle_index
 from api.routes.lifecycle import router as lifecycle_router
@@ -67,9 +70,24 @@ def create_app(
     rate_limiter=None,
     rate_limit_config: RateLimitConfig = None,
     docs_enabled: bool = True,
+    readiness_checks: dict = None,
+    on_shutdown: list = None,
 ) -> FastAPI:
+    shutdown_callbacks = list(on_shutdown or [])
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        yield
+        # The app is stopping: release what it holds (database connections, Redis) and log any step that fails.
+        for callback in shutdown_callbacks:
+            try:
+                callback()
+            except Exception:
+                logging.getLogger("governai.api").warning("a shutdown step failed", exc_info=True)
+
     app = FastAPI(
         title="GovernAI",
+        lifespan=lifespan,
         version="0.3.0-dev",
         description="FSM-governed access decisions. AI advises; the FSM decides.",
         docs_url="/docs" if docs_enabled else None,
@@ -111,6 +129,7 @@ def create_app(
     # Phase 7: abuse protection. None means no limits (the default, and every test before
     # Phase 7); api/bootstrap.py passes a Redis-backed limiter.
     app.state.rate_limiter = rate_limiter
+    app.state.readiness_checks = dict(readiness_checks or {})
     app.state.rate_limit_config = rate_limit_config or RateLimitConfig()
 
     # Day 101: browser access. None/empty means no CORS headers at all (the
@@ -130,6 +149,7 @@ def create_app(
 
     app.add_middleware(BodySizeLimitMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestIdMiddleware)
 
     app.include_router(public_health_router)
     app.include_router(auth_router)

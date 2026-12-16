@@ -14,6 +14,7 @@ escalations to that same database.
 
 import redis
 from fastapi import FastAPI
+from sqlalchemy import text
 
 from api.app import create_app
 from auth.passwords import PasswordService
@@ -39,6 +40,19 @@ from fsm.recovery_fsm import RecoveryFSM
 from agents.policy_agent import PolicyIntelligenceAgent
 from agents.recovery_agent import FailureRecoveryAgent, check_agent_heartbeats, check_fsm_integrity, make_database_check
 from ai.ollama_client import OllamaClient
+
+
+def _database_ready(session_factory):
+    """Readiness check: the database answers a trivial query."""
+
+    def check() -> None:
+        session = session_factory()
+        try:
+            session.execute(text("SELECT 1"))
+        finally:
+            session.close()
+
+    return check
 
 
 def build_app(
@@ -153,4 +167,6 @@ def build_app(
         rate_limiter=RedisRateLimiter(redis_client),
         rate_limit_config=RateLimitConfig.from_settings(app_settings),
         docs_enabled=app_settings.is_local(),
+        readiness_checks={"database": _database_ready(session_factory), "redis": redis_client.ping},
+        on_shutdown=[engine.dispose, redis_client.close],
     )

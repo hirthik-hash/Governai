@@ -33,3 +33,8 @@ Thumbs.db
 # Local databases
 *.db
 *.sqlite3
+
+# SQLite write-ahead log side files (the database runs in WAL mode)
+*.db-wal
+*.db-shm
+*.db-journal

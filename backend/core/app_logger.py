@@ -4,6 +4,7 @@ import logging
 import logging.handlers
 from pathlib import Path
 from core.config import settings
+from core.request_context import RequestIdFilter
 
 _LOG_DIR = Path(__file__).resolve().parent.parent / "logs"
 _LOG_FILE = _LOG_DIR / "governai.log"
@@ -33,18 +34,20 @@ def configure_logging() -> None:
     root_logger.setLevel(settings.log_level.upper())
 
     formatter = logging.Formatter(
-        fmt="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
+        fmt="%(asctime)s | %(levelname)-8s | %(request_id)s | %(name)s | %(message)s",
         datefmt="%Y-%m-%d %H:%M:%S",
     )
 
     console_handler = logging.StreamHandler()
     console_handler.setFormatter(formatter)
+    console_handler.addFilter(RequestIdFilter())
     root_logger.addHandler(console_handler)
 
     file_handler = logging.handlers.RotatingFileHandler(
         _LOG_FILE, maxBytes=5 * 1024 * 1024, backupCount=3
     )
     file_handler.setFormatter(formatter)
+    file_handler.addFilter(RequestIdFilter())
     root_logger.addHandler(file_handler)
 
     _configured = True

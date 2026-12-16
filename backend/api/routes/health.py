@@ -1,22 +1,45 @@
 # backend/api/routes/health.py
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response
 
 from agents.recovery_agent import FailureRecoveryAgent
 from api.dependencies import get_pipeline, get_recovery_agent, require_admin
 from api.schemas import EvaluateResponse, HealthCheckItem, SystemHealthResponse
+from core.app_logger import get_logger
 from core.orchestrator import RequestPipeline
 
 # Admin only (Day 77): the checks reveal internals. The unauthenticated
 # liveness probe for load balancers is public_router's /healthz below.
 router = APIRouter(prefix="/system", tags=["system"], dependencies=[Depends(require_admin)])
 public_router = APIRouter(tags=["system"])
+logger = get_logger("api.health")
 
 
 @public_router.get("/healthz")
 async def liveness():
     """Process-is-up probe. Deliberately reveals nothing about the system."""
     return {"status": "ok"}
+
+
+@public_router.get("/readyz")
+def readiness(request: Request, response: Response):
+    """
+    Can this process do its job? Unlike /healthz (the process is up), this checks what every request
+    needs: the database and Redis. It names which check failed and never why, because the reason can
+    hold addresses. The AI model is deliberately NOT checked: it is advisory, and its absence must not
+    take the service out of rotation. Plain `def`, because the checks do blocking I/O.
+    """
+    checks = getattr(request.app.state, "readiness_checks", None) or {}
+    failing = []
+    for name, check in checks.items():
+        try:
+            check()
+        except Exception:
+            logger.warning("readiness check %r failed", name, exc_info=True)
+            failing.append(name)
+    if failing:
+        response.status_code = 503
+    return {"ready": not failing, "failing": failing}
 
 
 def _checks(data: dict) -> list[HealthCheckItem]:
