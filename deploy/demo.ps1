@@ -7,12 +7,13 @@
 #   .\deploy\demo.ps1 reset    stop it and delete its data (a fresh start next time)
 #   .\deploy\demo.ps1 logs     show the latest log lines
 #   .\deploy\demo.ps1 status   show the containers
+#   .\deploy\demo.ps1 story    add a few example requests to a fresh demo (see docs\demo.md)
 #
 # Optional environment variables: PORT (default 8080), PUBLIC_URL, GOVERNAI_PROJECT (default governai-demo).
 
 param(
   [Parameter(Position = 0)]
-  [ValidateSet("up", "down", "reset", "logs", "status")]
+  [ValidateSet("up", "down", "reset", "logs", "status", "story")]
   [string]$Action = "up"
 )
 $ErrorActionPreference = "Stop"
@@ -57,4 +58,5 @@ switch ($Action) {
   "reset"  { Invoke-Compose down -v }
   "logs"   { Invoke-Compose logs --tail 100 }
   "status" { Invoke-Compose ps }
+  "story"  { & "$PSScriptRoot\demo-story.ps1" -Api "http://127.0.0.1:$($env:PORT)/api" }
 }

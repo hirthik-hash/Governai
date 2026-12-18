@@ -30,7 +30,7 @@ The first run takes several minutes (it downloads base images and builds both im
 a private signing secret, starts the stack, waits until the backend reports ready, and prints the address
 (http://localhost:8080). Sign in as user-007 (admin) or user-001 (regular user) with the public demo password.
 
-Other commands: down (stop, keep data), reset (stop and delete the data), logs, status.
+Other commands: down (stop, keep data), reset (stop and delete the data), logs, status, and story (fills a fresh demo with a few example requests, see docs/demo.md).
 
 The demo runs with APP_ENV=development, which means demo users with a public password and the interactive API docs
 at /api/docs. That is why the proxy listens on 127.0.0.1 only. Never expose this stack to a network.
