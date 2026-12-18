@@ -20,13 +20,21 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
-      - run: pip install -r requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+      - run: pip install -r requirements.txt -r requirements-dev.txt
       - run: python -m pytest -q
+      - name: The runtime list alone can import the whole application
+        run: |
+          python -m venv /tmp/runtime-venv
+          /tmp/runtime-venv/bin/pip install -r requirements.txt
+          /tmp/runtime-venv/bin/python check_imports.py
       - name: Audit the pinned dependencies
         run: |
           pip install pip-audit
           pip-audit -r requirements.txt --no-deps
+          pip-audit -r requirements-dev.txt --no-deps
 
   frontend:
     runs-on: ubuntu-latest
@@ -67,8 +75,10 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
-      - run: pip install -r backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+      - run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt
       - uses: actions/setup-node@v4
         with:
           node-version: 22

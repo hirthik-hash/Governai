@@ -54,7 +54,7 @@ Scanned with npm audit and pip-audit on the day this phase was reviewed.
 | cross-spawn, brace-expansion, minimatch, source-map-js, sharp | Development tooling and the build chain, not reachable by users | | Updated within their allowed versions by npm audit fix (never --force) |
 
 Advisories appear over time. Re-run `npm audit --omit=dev` in frontend and
-`pip-audit -r backend/requirements.txt --no-deps` before each release.
+`pip-audit -r backend/requirements.txt --no-deps` (and the same for backend/requirements-dev.txt) before each release.
 
 ## Accepted risks, and why
 
