@@ -1,0 +1,44 @@
+# Changelog
+
+## Unreleased: Phase 8, documentation and deployment
+
+- Docker images for the backend and the web app, and a demo stack behind a Caddy proxy that serves both from one
+  address (`deploy/demo.ps1`, with a `story` command that adds example requests).
+- A continuous-integration workflow: backend tests and audit, frontend lint, build and audit, and the browser suite.
+- The backend dependency list is split into runtime and development files, and `check_imports.py` proves the
+  runtime list is complete. The production image no longer ships test tools.
+- Documentation: README, deployment guide, demo walkthrough.
+
+## v0.7-hardened: Phase 7, hardening
+
+- Security: sign-in lockout and per-user rate limits, caps on bodies, fields and uploads, security headers and a
+  content security policy, interactive API docs only in a local environment, and demo data, the demo password and
+  the development signing secret only in a development or test environment. All dependency advisories fixed and
+  re-audited clean. See docs/security.md.
+- Performance: baselines measured with `backend/perf/loadtest.py`. SQLite now runs in WAL mode with durable
+  commits (about 1.8 times the write throughput), and the request lifecycle list reads an in-memory index (from
+  1.1 seconds to tens of milliseconds at a few thousand records). See docs/performance.md.
+- Reliability: a readiness probe (`/readyz`), a request id on every response and log line, shutdown steps that
+  release the database and Redis, and an operations guide (docs/operations.md).
+
+## v0.6-realtime: Phase 6, live updates
+
+- A WebSocket channel that announces changes to the people involved, authenticated by its first message, with
+  origin checks, heartbeats and automatic reconnection in the web app.
+- A Playwright end-to-end suite that signs in as real users and covers requests, approvals, admin pages and live
+  updates.
+
+## v0.5-frontend: Phase 5, the web app
+
+- A Next.js web app with every page: sign-in, profile, new request, approvals and the escalation center, audit
+  log, lifecycle, governance console with the state machine drawn from the rulebook, security and anomalies,
+  explainability, policy Q&A, policy library, agent monitoring, system health and settings (system, light or dark
+  theme).
+- A typed API client, role-based navigation, and read-only backend routes for the console, timelines, lifecycle
+  and agents.
+- A real database health check in the system-health state machine.
+
+## Phases 1 to 4: the backend
+
+- The state-machine core, six cooperating agents plus an orchestrator, the FastAPI service with database
+  persistence, JWT authentication and Redis, and the policy-intelligence agent backed by a local Ollama model.
