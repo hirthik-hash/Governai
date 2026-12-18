@@ -1,0 +1,28 @@
+# deploy/docker-compose.production.yml
+#
+# Turns the demo stack into a production one. Use it ON TOP of the base file, from the deploy folder:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.production.yml up -d --build
+#
+# What changes:
+#   - the backend runs with APP_ENV=production: no demo users, no demo password, no API docs
+#   - the proxy serves YOUR domain over HTTPS (Caddy gets and renews the certificate by itself) and listens on
+#     ports 80 and 443 instead of 127.0.0.1 only
+# Set DOMAIN, PUBLIC_URL and JWT_SECRET_KEY in deploy/.env (see docs/deployment.md, section Production).
+
+services:
+  backend:
+    environment:
+      APP_ENV: production
+      DEBUG: "false"
+
+  proxy:
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN is missing - set it in deploy/.env, for example DOMAIN=governai.example.com}
+    ports: !override
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes: !override
+      - ./Caddyfile.production:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config

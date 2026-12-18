@@ -8,6 +8,11 @@
 - The backend dependency list is split into runtime and development files, and `check_imports.py` proves the
   runtime list is complete. The production image no longer ships test tools.
 - Documentation: README, deployment guide, demo walkthrough.
+- `backend/manage.py`: create the first people, resources and administrators of a real deployment from an
+  organisation file (`provision`, `init-admin`, `set-password`, `set-role`, `list-users`). Passwords are asked for
+  or generated, never read from a file.
+- A production compose override (`deploy/docker-compose.production.yml`): production mode, your own domain, HTTPS
+  with automatic certificates, and an HSTS header.
 
 ## v0.7-hardened: Phase 7, hardening
 

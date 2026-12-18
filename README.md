@@ -38,6 +38,12 @@ demo password `Demo-Passw0rd-Change-Me`. The demo is deliberately local: it list
 never be exposed to a network. A 12-minute walkthrough is in [docs/demo.md](docs/demo.md). Stop it with
 `.\deploy\demo.ps1 down`, or delete its data with `.\deploy\demo.ps1 reset`.
 
+## Run it for real
+
+The demo uses demo users and a public password. A real deployment runs with `APP_ENV=production`, which creates
+nobody: you create your people with the provisioning tool (`manage.py`) and serve the stack on your own domain over
+HTTPS. See [docs/deployment.md](docs/deployment.md#production).
+
 ## How it works
 
 ```mermaid
@@ -129,4 +135,4 @@ cd frontend; npm run e2e             # 20 browser tests; stop "npm run dev" firs
 | `v0.5-frontend` | The web app: every page, the full typed API client, roles and navigation |
 | `v0.6-realtime` | Live updates over WebSocket, and the Playwright end-to-end suite |
 | `v0.7-hardened` | The security review and fixes, performance baselines and fixes, readiness, request ids |
-| Phase 8 (in progress) | Docker packaging, the demo stack, continuous integration, documentation. A deployment with real user provisioning comes next. |
+| Phase 8 (in progress) | Docker packaging, the demo stack, continuous integration, documentation, and a production stack with a user-provisioning tool (`manage.py`). |

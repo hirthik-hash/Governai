@@ -65,8 +65,8 @@ wss://. Add a Strict-Transport-Security header once HTTPS works.
 
 - **Users.** With APP_ENV=production the backend seeds no users, no demo password and no API docs, and refuses the
   development signing secret. That is deliberate, but it also means nobody can sign in. A real deployment needs a
-  way to create the first users, resources and admin. That tool is the next step in Phase 8.
-- **A production compose file** that does not use APP_ENV=development, and a secret store for JWT_SECRET_KEY.
+  way to create the first users, resources and admin. That tool is manage.py: see Production below.
+- **A production compose file**: see Production below. Keep JWT_SECRET_KEY in a secret store rather than in a file on the server if you can.
 - **A database server** if you outgrow one SQLite file (see docs/performance.md for the limits).
 
 ## Continuous integration
@@ -80,3 +80,55 @@ frontend lint, build and dependency audit, and the Playwright browser suite agai
 - The web app loads but sign-in says it cannot reach the backend: PUBLIC_URL does not match the address in the
   browser. Fix it and run "docker compose build frontend" (or "demo.ps1 reset" then "up").
 - The AI features say the model is unavailable: start Ollama on the host and make sure OLLAMA_MODEL is pulled.
+
+## Production
+
+The production stack is the demo stack plus docker-compose.production.yml. The differences: the backend runs with
+APP_ENV=production, so it has no demo users, no demo password and no API docs; Caddy serves your own domain over
+HTTPS, with a certificate it obtains and renews by itself; and you create the people yourself.
+
+### 1. Settings
+
+Create deploy/.env (git ignores it) with at least:
+
+    JWT_SECRET_KEY=<a private random value of at least 32 characters>
+    DOMAIN=governai.example.com
+    PUBLIC_URL=https://governai.example.com
+
+DOMAIN must point at this machine, and ports 80 and 443 must be reachable from the internet, so Caddy can obtain its
+certificate. To generate a secret in PowerShell:
+
+    [Convert]::ToBase64String((1..36 | ForEach-Object { Get-Random -Maximum 256 }) -as [byte[]]).Replace("+","-").Replace("/","_")
+
+PUBLIC_URL is built into the web app, so after changing it run: docker compose build frontend.
+
+### 2. Start it
+
+    cd deploy
+    docker compose -f docker-compose.yml -f docker-compose.production.yml up -d --build
+
+### 3. Create the people
+
+Describe your organisation in a JSON file. deploy/org.example.json is a template: people with their department,
+clearance (0 to 5), approver (reports_to) and whether they are an administrator, and the resources with their
+sensitivity (public, internal, restricted or top_secret). Then, from the deploy folder in PowerShell:
+
+    Get-Content .\org.json -Raw | docker compose -f docker-compose.yml -f docker-compose.production.yml exec -T backend python manage.py provision - --generate-passwords
+
+The command checks the whole file first and reports every problem. It adds the people and resources that are new,
+leaves anyone who already exists exactly as they are, and prints a generated password for each new person once.
+Pass the passwords on to their owners and do not keep the output.
+
+If you only want a first administrator, run (it asks for a password):
+
+    docker compose -f docker-compose.yml -f docker-compose.production.yml exec backend python manage.py init-admin --id root --name "Root Admin" --department security --role Administrator
+
+The other commands are set-password USER_ID, set-role USER_ID admin|user and list-users.
+
+### What is not there yet
+
+- There is no self-service password change or reset. An administrator sets passwords with manage.py set-password.
+- manage.py adds people and resources but does not edit or remove them. Someone already in the database is left
+  unchanged by a file.
+- One SQLite file in a Docker volume is the database. See docs/performance.md for what that handles, and
+  docs/operations.md for backups.

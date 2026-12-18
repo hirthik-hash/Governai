@@ -86,3 +86,13 @@ Re-scanned on 13 December 2026:
 - npm audit, production dependencies: no known vulnerabilities
 - npm audit, everything: no known vulnerabilities
 - pip-audit of backend/requirements.txt: no known vulnerabilities
+
+## Accounts in a real deployment
+
+- A production backend has no demo users and no demo password. People are created by an administrator with
+  manage.py, and their passwords are set by an administrator: they are asked for without echo or generated, and
+  never read from a file.
+- There is no self-service password change or reset yet, so a forgotten password means an administrator runs
+  manage.py set-password. Tokens last 60 minutes and cannot be revoked early (see the accepted risks above).
+- manage.py needs access to the database, so it is a tool for whoever operates the server. It is not exposed over
+  the network.

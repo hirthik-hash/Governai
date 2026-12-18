@@ -64,3 +64,18 @@ which is safe while it runs. WAL does not work on a network drive.
 
 See docs/performance.md (request throughput, the full audit list) and docs/security.md (what is accepted and
 what remains open for deployment).
+
+## Users and passwords
+
+A production backend starts with nobody in it. Create people with manage.py, which works on the database named by
+DATABASE_URL and may run while the backend is running:
+
+    python manage.py provision FILE [--generate-passwords]
+    python manage.py init-admin --id ID --name NAME --department DEPT --role ROLE [--generate]
+    python manage.py set-password USER_ID [--generate]
+    python manage.py set-role USER_ID user|admin
+    python manage.py list-users
+
+In Docker, run them with: docker compose exec backend python manage.py ... (see docs/deployment.md, section
+Production). Passwords are asked for without echo, or generated and shown once. They are stored only as Argon2
+hashes, and list-users never prints a hash.
