@@ -1,0 +1,22 @@
+# deploy/Caddyfile
+#
+# One address for everything: /api/* goes to the backend (with the /api prefix removed, so the backend sees
+# its normal paths, WebSocket upgrades included) and everything else goes to the web app.
+#
+# This is plain HTTP for a local demo. To serve it over HTTPS on a real domain, see docs/deployment.md.
+
+{
+    auto_https off
+}
+
+:80 {
+    encode zstd gzip
+
+    handle_path /api/* {
+        reverse_proxy backend:8001
+    }
+
+    handle {
+        reverse_proxy frontend:3000
+    }
+}

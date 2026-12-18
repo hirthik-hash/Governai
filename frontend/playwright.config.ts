@@ -47,7 +47,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: `venv\\Scripts\\python.exe -m uvicorn api.bootstrap:build_app --factory --host 127.0.0.1 --port ${BACKEND_PORT}`,
+      command: `${process.env.E2E_PYTHON ?? "venv\\Scripts\\python.exe"} -m uvicorn api.bootstrap:build_app --factory --host 127.0.0.1 --port ${BACKEND_PORT}`,
       cwd: path.resolve(__dirname, "..", "backend"),
       url: `http://127.0.0.1:${BACKEND_PORT}/healthz`,
       timeout: 120_000,
