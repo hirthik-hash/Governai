@@ -1,0 +1,66 @@
+{
+  "users": [
+    {
+      "id": "ada",
+      "name": "Ada Okoye",
+      "department": "security",
+      "role": "Head of Security",
+      "clearance_level": 5,
+      "admin": true
+    },
+    {
+      "id": "ben",
+      "name": "Ben Carter",
+      "department": "finance",
+      "role": "Finance Director",
+      "clearance_level": 4,
+      "reports_to": "ada"
+    },
+    {
+      "id": "chloe",
+      "name": "Chloe Dubois",
+      "department": "finance",
+      "role": "Financial Analyst",
+      "clearance_level": 1,
+      "reports_to": "ben"
+    },
+    {
+      "id": "dev",
+      "name": "Dev Patel",
+      "department": "engineering",
+      "role": "Engineering Lead",
+      "clearance_level": 2,
+      "reports_to": "ada"
+    }
+  ],
+  "resources": [
+    {
+      "id": "handbook",
+      "name": "Employee Handbook",
+      "department": "hr",
+      "sensitivity": "public",
+      "resource_type": "document"
+    },
+    {
+      "id": "q-report",
+      "name": "Quarterly Financial Report",
+      "department": "finance",
+      "sensitivity": "restricted",
+      "resource_type": "document"
+    },
+    {
+      "id": "prod-db",
+      "name": "Production Database",
+      "department": "engineering",
+      "sensitivity": "restricted",
+      "resource_type": "database"
+    },
+    {
+      "id": "salary",
+      "name": "Salary Records",
+      "department": "hr",
+      "sensitivity": "top_secret",
+      "resource_type": "database"
+    }
+  ]
+}
