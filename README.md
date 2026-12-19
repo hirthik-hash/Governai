@@ -92,7 +92,7 @@ development environment the demo users exist, with the demo password above.
 Tests:
 
 ```powershell
-cd backend;  python -m pytest -q     # about 1,330 tests; 13 need a running Ollama model
+cd backend;  python -m pytest -q     # about 1,380 tests; 13 need a running Ollama model
 cd frontend; npm run lint
 cd frontend; npm run e2e             # 20 browser tests; stop "npm run dev" first
 ```
@@ -135,4 +135,4 @@ cd frontend; npm run e2e             # 20 browser tests; stop "npm run dev" firs
 | `v0.5-frontend` | The web app: every page, the full typed API client, roles and navigation |
 | `v0.6-realtime` | Live updates over WebSocket, and the Playwright end-to-end suite |
 | `v0.7-hardened` | The security review and fixes, performance baselines and fixes, readiness, request ids |
-| Phase 8 (in progress) | Docker packaging, the demo stack, continuous integration, documentation, and a production stack with a user-provisioning tool (`manage.py`). |
+| `v1.0` | Docker packaging, the demo stack, continuous integration, documentation, and a production stack with a user-provisioning tool (`manage.py`) |

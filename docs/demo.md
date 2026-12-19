@@ -90,6 +90,6 @@ the system carries on.
   accepted.
 - **How fast is it?** About 20 to 40 granted requests per second on one laptop, and the lifecycle list went from
   1.1 seconds to 32 milliseconds at 2,000 records. See docs/performance.md.
-- **How is it tested?** 1,330 backend tests and 20 browser tests that sign in as real users.
+- **How is it tested?** 1,383 backend tests and 20 browser tests that sign in as real users.
 - **Can it run for real?** The demo is deliberately local. See docs/deployment.md for what a real deployment still
   needs.

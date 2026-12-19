@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: Phase 8, documentation and deployment
+## v1.0: Phase 8, documentation and deployment
 
 - Docker images for the backend and the web app, and a demo stack behind a Caddy proxy that serves both from one
   address (`deploy/demo.ps1`, with a `story` command that adds example requests).

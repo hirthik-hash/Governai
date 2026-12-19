@@ -132,3 +132,11 @@ The other commands are set-password USER_ID, set-role USER_ID admin|user and lis
   unchanged by a file.
 - One SQLite file in a Docker volume is the database. See docs/performance.md for what that handles, and
   docs/operations.md for backups.
+
+## Checking a release
+
+.\deploy\smoke-production.ps1 starts a throwaway production-mode stack on https://localhost:18443 (Caddy makes its
+own certificate for localhost), runs 15 checks through it, and removes it again. It covers HTTPS and HSTS, the
+absence of demo users and API docs, provisioning, sign-in, an administrator, a granted request, an escalation and its
+approval. It uses its own project name, ports and secret, so it does not touch a stack you are running. It needs
+Docker Desktop, and its exit code is the number of failed checks.

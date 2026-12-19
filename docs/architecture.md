@@ -179,28 +179,56 @@ step is a named, inspectable state rather than an implicit one.
 
 ---
 
-## Current test coverage
+## The system at v1.0
 
-As of Day 16: **60 passing tests** across:
-- Happy-path authorization (7)
-- Escalation triggers, notification gating, manager outcomes (12)
-- Hard denial triggers, lifecycle, rulebook integrity (10)
-- Safe Mode FSM: warning resolution, escalation, restoration (15)
-- Ambiguity/clarification loop (5)
-- Invalid transition edge cases (5)
-- Escalation timeout tracker (6)
+The two state machines above are the core. Around them sit seven agents, a request pipeline, a database, a web API,
+a web app and the operations tooling. Each later section of this document records one phase as it was built; this
+section is the summary.
 
-## Not yet built (upcoming phases)
+### How a request flows
 
-- Agent layer (Request Understanding, Access Validation, Security &
-  Risk, Escalation, Audit, Failure Recovery, Policy Intelligence)
-- Database persistence (currently everything is in-memory)
-- FastAPI backend / REST endpoints
-- Frontend (Next.js dashboard)
-- Real health-check logic driving `RecoveryFSM` (currently only reacts
-  to manually-passed `system_healthy`/`critical_failure` flags)
+1. The web app (or any client) calls the FastAPI backend with a signed-in user's token.
+2. `RequestPipeline` (`core/orchestrator.py`) runs the request through the six pipeline agents: request
+   understanding, access validation, security and risk, escalation, audit and compliance, and failure recovery.
+   `GovernanceFSM` makes every decision. The agents only supply facts and reasoning.
+3. `SystemAwareRequestProcessor` refuses sensitive access while `RecoveryFSM` is in safe mode, and
+   `FailureRecoveryAgent` feeds `RecoveryFSM` real health signals, including a real database check.
+4. A request that needs sign-off waits for the person's approver, and `resolve_escalation` completes it.
+5. The result is saved (audit ledger, decision log, pending escalations), announced over the WebSocket to the
+   people involved, and returned.
+6. `PolicyIntelligenceAgent` is outside this path. It answers questions about uploaded policy documents using a
+   local Ollama model, and its output is advice only.
 
-  ---
+### Where things live
+
+| Part | Where | Notes |
+|---|---|---|
+| State machines | `backend/fsm/` | The rulebooks and the shared `BaseFSM` engine |
+| Agents | `backend/agents/` | The seven agents |
+| Pipeline | `backend/core/` | The orchestrator, decision logger, event hub, lifecycle index, rate limiting, configuration |
+| API | `backend/api/` | Routes, schemas, middleware and `bootstrap.py`, which wires everything together |
+| Authentication | `backend/auth/` | Argon2 password hashing, JWT tokens, roles |
+| Database | `backend/database/` | SQLAlchemy models, repositories, seeding, credentials, roles, the audit store |
+| Policy AI | `backend/ai/` | The Ollama client, policy ingestion and retrieval |
+| Administration | `backend/manage.py` | Creating the first users, resources and administrators |
+| Web app | `frontend/` | Next.js pages, the typed API client, live updates and the Playwright suite |
+| Deployment | `deploy/` | Docker Compose stacks, the Caddy configuration and the demo and smoke scripts |
+
+### Data and state
+
+- SQLite, in WAL mode: users (with roles and password hashes), resources, the audit ledger (one final decision per
+  request, append-only), the decision log, policy documents and chunks, and pending escalations.
+- Redis: the lock around submit and resolve, the shared `RecoveryFSM` state, and the rate-limit counters.
+- Inside the process: the lifecycle index, the event hub and the risk trackers. This is why the backend must run as
+  exactly one process.
+
+### Quality
+
+- 1,383 backend tests (13 of them need a running Ollama model) and 20 browser tests that sign in as real users.
+- A continuous-integration workflow, clean dependency audits, and a production smoke test (`deploy/smoke-production.ps1`).
+- See docs/security.md, docs/performance.md and docs/operations.md for what was reviewed, measured and decided.
+
+---
 
 ## Version History
 
@@ -252,6 +280,26 @@ on Ollama integration not yet built.
 currently live in an in-memory dict), real session/JWT validation,
 real API layer exposing `RequestPipeline` over HTTP.
 
+
+### v0.3 (Phase 3 complete - Days 69-81)
+
+- A FastAPI app factory with the request, resolve, pending, audit and health routes.
+- SQLAlchemy models, repositories and idempotent seeding, and a Directory abstraction with a seed and a database
+  implementation kept in step by parity tests.
+- Password login with Argon2 hashing and JWT tokens, role-based access (admin-only routes, approver-only resolve)
+  and session validation inside the pipeline.
+- The audit ledger and decision log persisted to the database (one final decision per request, append-only),
+  replayed request ids refused across restarts, and pending escalations persisted and restored.
+- A Redis-backed distributed lock around submit and resolve, and Redis-shared RecoveryFSM state, so that several
+  workers agree on safe mode.
+
+### v0.4 (Phase 4 complete - Days 84-98)
+
+- An Ollama client with test doubles, and integration tests that run only against a real Ollama model.
+- PolicyIntelligenceAgent, the seventh agent: policy ingestion (PDF and Word), grounded answers, conflict detection
+  and explanations. Its output is advice only and never reaches a decision.
+- AI-layer integration tests and the Phase 4 close-out documentation.
+
 ---
 
 ## Phase 5 - Frontend and read-only governance views
@@ -299,11 +347,11 @@ Status: complete. The Next.js app in `frontend/` is a thin client over the FastA
 
 ### Known gaps, carried to later phases
 
-- Pages refresh manually. There are no push updates yet (Phase 6, WebSocket).
-- There are no browser end-to-end tests yet (Phase 6, Playwright). The frontend is checked by lint, build and manual walkthroughs.
+- Resolved in Phase 6: pages used to refresh only by hand; they now update live over WebSocket.
+- Resolved in Phase 6: a Playwright end-to-end suite now covers the main flows.
 - The login token lives in `sessionStorage`, which scripts on the page can read. An httpOnly cookie would need backend and CSRF work.
 - The shared demo password and the demo users are for development only.
-- `GET /requests/lifecycle` reads the whole decision log on each call, which is fine at this scale.
+- Resolved in Phase 7: `GET /requests/lifecycle` now reads an in-memory index (see Phase 7).
 - Policy retrieval is keyword overlap, not embeddings.
 ---
 
@@ -330,3 +378,64 @@ Status: complete.
 - The event hub lives inside one backend process. Running several workers would need the events relayed between them, for example through Redis pub/sub.
 - Changes to the policy library are not announced; those pages refresh manually.
 - The e2e suite does not cover AI answers, because they need a running Ollama model.
+
+
+---
+
+## Phase 7 - Hardening
+
+Status: complete (`v0.7-hardened`). The details are in docs/security.md, docs/performance.md and docs/operations.md.
+
+### Security
+
+- Sign-in lockout (per user and address, and per address) and per-user rate limits on the AI and request routes,
+  counted in Redis.
+- Caps on request bodies, fields and policy uploads, security headers on the API, and a content security policy
+  on the web app.
+- Demo users, the demo password, the interactive API docs and the development signing secret exist only when
+  `APP_ENV` is `development` or `test`. Any other value behaves like production.
+- Every advisory found by npm audit and pip-audit was fixed and re-audited clean.
+
+### Performance
+
+- Baselines were measured with `backend/perf/loadtest.py`: about 20 to 40 granted requests per second on one
+  laptop, because one request is handled at a time.
+- SQLite runs in WAL mode with durable commits by default (about 1.8 times the write throughput).
+- The request lifecycle list reads an in-memory `LifecycleIndex`, kept current by decision-logger listeners, instead
+  of re-reading the whole decision log (1.1 seconds became tens of milliseconds at a few thousand records).
+
+### Reliability
+
+- `GET /readyz` checks the database and Redis (never the AI model). Every response and log line carries a request
+  id, and shutdown steps release the database and Redis.
+
+### Known limits
+
+- The request routes run the pipeline on the event loop. That keeps the in-memory state consistent without locks,
+  and means other requests wait behind one being processed.
+- `GET /audit` returns every record. Plan for paging before roughly 10,000 records.
+- One backend process, because the event hub, the lifecycle index and the risk trackers live inside it.
+
+---
+
+## Phase 8 - Documentation and deployment
+
+Status: complete (`v1.0`). See docs/deployment.md, docs/demo.md and the README.
+
+- Docker images for the backend and the web app, a demo stack behind a Caddy proxy that serves both from one
+  address (the web app at `/`, the API and live updates at `/api`), and `deploy/demo.ps1` to run it.
+- A production compose override (`deploy/docker-compose.production.yml`) with `APP_ENV=production`, your own domain
+  over HTTPS with automatic certificates, and an HSTS header.
+- `backend/manage.py` creates the first users, resources and administrators of a real deployment from an
+  organisation file. Passwords are asked for or generated, never read from a file.
+- The backend dependency list is split into runtime and development files, and `check_imports.py` proves the runtime
+  list is complete. The production image no longer ships test tools.
+- A continuous-integration workflow, a demo walkthrough, and `deploy/smoke-production.ps1`, which starts a
+  production-mode stack and checks it end to end.
+
+### Known gaps
+
+- No self-service password change or reset: an administrator sets passwords with `manage.py set-password`.
+- `manage.py` adds users and resources but does not edit or remove them.
+- Policy retrieval is keyword overlap, not embeddings.
+- The login token lives in `sessionStorage` and cannot be revoked before it expires.
