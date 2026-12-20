@@ -10,3 +10,5 @@ e2e
 npm-debug.log*
 Dockerfile
 .dockerignore
+screenshots
+playwright.screenshots.config.ts

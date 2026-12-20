@@ -24,6 +24,34 @@ Backend: FastAPI, finite-state machines, SQLite, Redis. Web app: Next.js. Policy
 - **Separates roles.** Users see their own requests, approvers see what is routed to them, and administrators
   see everything, including agent monitoring and system health.
 
+## Screenshots
+
+Captured from the demo data by the browser-test tooling. Run `npm run screenshots` in `frontend/` to regenerate them.
+
+| Overview | Overview in dark mode |
+|---|---|
+| ![Overview](docs/images/01-overview.png) | ![Overview in dark mode](docs/images/02-overview-dark.png) |
+
+| Escalation center | Audit log |
+|---|---|
+| ![Escalation center](docs/images/03-escalation-center.png) | ![Audit log](docs/images/04-audit-log.png) |
+
+| Workflow lifecycle | Governance console and the state machine |
+|---|---|
+| ![Workflow lifecycle](docs/images/05-workflow-lifecycle.png) | ![Governance console](docs/images/06-governance-console.png) |
+
+| Security and anomalies | Explainability center |
+|---|---|
+| ![Security and anomalies](docs/images/07-security-and-anomalies.png) | ![Explainability center](docs/images/08-explainability.png) |
+
+| Agent monitoring | System health |
+|---|---|
+| ![Agent monitoring](docs/images/09-agent-monitoring.png) | ![System health](docs/images/10-system-health.png) |
+
+| A request that is granted | An ambiguous request: which resource is meant? |
+|---|---|
+| ![A granted request](docs/images/11-request-granted.png) | ![Clarifying an ambiguous request](docs/images/12-request-clarification.png) |
+
 ## Try it
 
 You need Windows PowerShell and Docker Desktop.

@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "e2e": "playwright test",
-    "e2e:report": "playwright show-report"
+    "e2e:report": "playwright show-report",
+    "screenshots": "playwright test -c playwright.screenshots.config.ts"
   },
   "dependencies": {
     "next": "16.5.1",

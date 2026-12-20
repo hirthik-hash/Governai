@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- README screenshots, captured from demo data by `npm run screenshots` (its own Playwright configuration and test,
+  separate from the 20 end-to-end tests).
+
 ## v1.0: Phase 8, documentation and deployment
 
 - Docker images for the backend and the web app, and a demo stack behind a Caddy proxy that serves both from one
