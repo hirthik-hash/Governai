@@ -258,6 +258,31 @@ class AuditRecordModel(Base):
 _make_append_only(AuditRecordModel, AuditRecordImmutableError, "Audit record")
 
 
+class AdminActionImmutableError(AppendOnlyViolationError):
+    """Raised when code tries to UPDATE or DELETE a stored admin action."""
+
+
+class AdminActionModel(Base):
+    """
+    Append-only record of every change an administrator makes to people and resources (Phase 9).
+    It never holds a password or a hash: a password change is recorded as the fact that it happened.
+    A new table, so an existing database gets it automatically at start-up (no migration needed).
+    """
+
+    __tablename__ = "admin_actions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    timestamp: Mapped[str] = mapped_column(String, nullable=False)
+    actor_user_id: Mapped[str] = mapped_column(String, ForeignKey("users.id"), nullable=False)
+    action: Mapped[str] = mapped_column(String, nullable=False)
+    target_type: Mapped[str] = mapped_column(String, nullable=False)
+    target_id: Mapped[str] = mapped_column(String, nullable=False)
+    details: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+
+
+_make_append_only(AdminActionModel, AdminActionImmutableError, "Admin action")
+
+
 class DecisionLogEntryModel(Base):
     """
     Persistent form of core.decision_logger.LogEntry (Day 73): every FSM

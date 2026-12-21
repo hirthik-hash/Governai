@@ -40,6 +40,7 @@ from agents.recovery_agent import FailureRecoveryAgent
 from api.routes.audit import router as audit_router
 from api.routes.auth import router as auth_router
 from api.routes.governance import router as governance_router
+from api.routes.admin import router as admin_router
 from api.routes.agents import router as agents_router
 from api.routes.ws import router as ws_router
 from api.request_id_middleware import RequestIdMiddleware
@@ -158,6 +159,7 @@ def create_app(
     app.include_router(audit_router)
     app.include_router(governance_router)
     app.include_router(lifecycle_router)
+    app.include_router(admin_router)
     app.include_router(agents_router)
     app.include_router(ws_router)
     app.include_router(policy_router)
