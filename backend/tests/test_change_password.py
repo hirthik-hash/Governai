@@ -16,8 +16,18 @@ def app():
 
 
 def change(app, current=DEMO_PASSWORD, new=GOOD_PASSWORD, user=ORDINARY, password=DEMO_PASSWORD):
+    """One change attempt by a person who signs in fresh for it."""
     return app.call("POST", "/auth/change-password", user=user, password=password,
                     json={"current_password": current, "new_password": new})
+
+
+def change_with(app, headers, current, new=GOOD_PASSWORD):
+    """
+    One change attempt with an EXISTING token. A fresh sign-in would clear the failure count (a successful
+    sign-in resets it), so the lockout tests must reuse one token, as someone holding a stolen token has to.
+    """
+    return app.client.post("/auth/change-password", headers=headers,
+                           json={"current_password": current, "new_password": new})
 
 
 def test_the_new_password_works_and_the_old_one_does_not(app):
@@ -54,17 +64,22 @@ def test_it_needs_a_sign_in(app):
 
 
 def test_repeated_wrong_current_passwords_hit_the_sign_in_lockout(app):
-    codes = [change(app, current=f"wrong-password-{n}").status_code for n in range(6)]
+    headers = app.headers(ORDINARY)
+
+    codes = [change_with(app, headers, f"wrong-password-{n}").status_code for n in range(6)]
 
     assert codes == [400, 400, 400, 400, 400, 429]
 
 
 def test_a_successful_change_clears_the_failure_count(app):
-    assert [change(app, current="wrong-password-x").status_code for _ in range(4)] == [400] * 4
+    headers = app.headers(ORDINARY)
+    assert [change_with(app, headers, "wrong-password-x").status_code for _ in range(4)] == [400] * 4
 
-    assert change(app).status_code == 200
+    assert change_with(app, headers, DEMO_PASSWORD).status_code == 200    # the right current password
 
-    assert [change(app, current="wrong-password-y", password=GOOD_PASSWORD).status_code for _ in range(4)] == [400] * 4
+    # Had the four earlier failures survived, the second of these would already be refused.
+    assert [change_with(app, headers, "wrong-password-y", new="another-new-password-2").status_code for _ in range(5)] == [400] * 5
+    assert change_with(app, headers, "wrong-password-z").status_code == 429
 
 
 def test_a_change_is_logged_for_administrators_without_any_password(app):
