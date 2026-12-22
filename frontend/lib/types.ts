@@ -139,3 +139,101 @@ export interface PolicyDocumentList {
   count: number;
   documents?: PolicyDocument[];
 }
+
+// ---- Administration (Phase 9) ----
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  department: string;
+  role: string;
+  clearance_level: number;
+  is_blacklisted: boolean;
+  reports_to: string;
+  api_role: string;
+  can_sign_in: boolean;
+}
+
+export interface AdminUserList {
+  count: number;
+  users: AdminUser[];
+}
+
+export interface NewAdminUser {
+  id: string;
+  name: string;
+  department: string;
+  role: string;
+  clearance_level: number;
+  reports_to?: string;
+  is_blacklisted?: boolean;
+  admin?: boolean;
+  password?: string;
+}
+
+export interface NewAdminUserResult {
+  user: AdminUser;
+  generated_password: string | null;
+}
+
+export interface AdminUserEdit {
+  name?: string;
+  department?: string;
+  role?: string;
+  clearance_level?: number;
+  reports_to?: string;
+  is_blacklisted?: boolean;
+}
+
+export interface PasswordResetResult {
+  generated_password: string | null;
+}
+
+export interface AdminResource {
+  id: string;
+  name: string;
+  department: string;
+  sensitivity: string;
+  resource_type: string;
+  required_clearance: number;
+}
+
+export interface AdminResourceList {
+  count: number;
+  resources: AdminResource[];
+}
+
+export interface NewAdminResource {
+  id: string;
+  name: string;
+  department: string;
+  sensitivity: string;
+  resource_type: string;
+}
+
+export interface AdminResourceEdit {
+  name?: string;
+  department?: string;
+  sensitivity?: string;
+  resource_type?: string;
+}
+
+export interface AdminAction {
+  id: number;
+  timestamp: string;
+  actor_user_id: string;
+  action: string;
+  target_type: string;
+  target_id: string;
+  details: Record<string, unknown>;
+}
+
+export interface AdminActivity {
+  count: number;
+  items: AdminAction[];
+}
+
+export interface PasswordChange {
+  current_password: string;
+  new_password: string;
+}

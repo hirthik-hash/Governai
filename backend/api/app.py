@@ -144,7 +144,7 @@ def create_app(
             CORSMiddleware,
             allow_origins=list(cors_origins),
             allow_credentials=False,
-            allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+            allow_methods=["GET", "POST", "DELETE", "OPTIONS", "PATCH", "PUT"],
             allow_headers=["Authorization", "Content-Type"],
         )
 

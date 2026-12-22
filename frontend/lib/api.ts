@@ -37,7 +37,7 @@ export class ApiError extends Error {
 type QueryValue = string | number | boolean | null | undefined;
 
 interface RequestOptions {
-  method?: "GET" | "POST" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   token?: string | null;
   body?: unknown;
   query?: Record<string, QueryValue>;

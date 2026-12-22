@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { BackendStatus } from "@/components/BackendStatus";
+import { ChangePasswordCard } from "@/components/ChangePasswordCard";
 import { useAuth } from "@/lib/auth-context";
 import { API_BASE_URL } from "@/lib/config";
 import { formatTimeLeft, tokenExpiry } from "@/lib/session-info";
@@ -48,6 +49,7 @@ export default function SettingsPage() {
         </dl>
       </section>
 
+      <ChangePasswordCard />
       <fieldset className={CARD}>
         <legend className="text-sm font-medium">Appearance</legend>
         {THEMES.map((option) => (
