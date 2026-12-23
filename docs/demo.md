@@ -71,6 +71,9 @@ Sign in as user-007 and visit, in this order:
 - **Agent monitoring**: the seven agents. The AI model's status is reported separately, so a model outage never
   degrades system health.
 - **System health**: a real database check, not a placeholder.
+- **People**, **Resources** and **Admin activity**: add a person, block them and watch their next request be denied,
+  change a resource's sensitivity, and see each change recorded with its before and after values. Nothing is ever
+  deleted.
 
 ### 6. The policy assistant (optional, 2 minutes)
 

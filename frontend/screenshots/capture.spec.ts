@@ -60,18 +60,18 @@ async function openAs(browser: Browser, request: APIRequestContext, userId: stri
   return context.newPage();
 }
 
-async function snap(page: Page, file: string): Promise<void> {
+async function snap(page: Page, file: string, fullPage = false): Promise<void> {
   await page.waitForTimeout(700); // let fonts and the live connection settle
-  await page.screenshot({ path: path.join(OUT_DIR, file), animations: "disabled", caret: "hide" });
+  await page.screenshot({ path: path.join(OUT_DIR, file), animations: "disabled", caret: "hide", fullPage });
 }
 
 /** Opens a page, waits for its heading and the live indicator (neither is fatal), then captures it. */
-async function shoot(page: Page, address: string, file: string, heading: string, ready?: () => Promise<void>): Promise<void> {
+async function shoot(page: Page, address: string, file: string, heading: string, ready?: () => Promise<void>, fullPage = true): Promise<void> {
   await page.goto(address);
   await page.getByRole("heading", { name: heading }).first().waitFor({ timeout: 15_000 }).catch(() => undefined);
   await page.getByText("Live updates on").first().waitFor({ timeout: 10_000 }).catch(() => undefined);
   if (ready) await ready();
-  await snap(page, file);
+  await snap(page, file, fullPage);
 }
 
 test("capture the README gallery", async ({ browser, request }) => {
@@ -115,6 +115,33 @@ test("capture the README gallery", async ({ browser, request }) => {
   await shoot(admin, "/system", "10-system-health.png", "System health", async () => {
     await expect(admin.getByText("Database answered a test query")).toBeVisible();
   });
+
+  // Administration: a few changes through the API first, so the pages and the activity log have something to show.
+  const adminToken = await loginToken(request, "user-007");
+  const adminHeaders = { Authorization: `Bearer ${adminToken}` };
+  const send = async (method: "post" | "patch" | "put", url: string, data: Record<string, unknown>): Promise<void> => {
+    const response = await request[method](`${API_URL}${url}`, { headers: adminHeaders, data });
+    expect(response.ok(), `${method.toUpperCase()} ${url}`).toBeTruthy();
+  };
+  await send("post", "/admin/users", { id: "demo-nina", name: "Nina Alvarez", department: "engineering", role: "Platform Engineer", clearance_level: 2, reports_to: "user-002", password: PASSWORD });
+  await send("patch", "/admin/users/user-005", { clearance_level: 2 });
+  await send("patch", "/admin/users/user-008", { is_blacklisted: true });
+  await send("patch", "/admin/users/user-008", { is_blacklisted: false });
+  await send("post", "/admin/users/demo-nina/password", {});
+  await send("post", "/admin/resources", { id: "res-it-handbook", name: "IT Security Handbook", department: "engineering", sensitivity: "internal", resource_type: "document" });
+  await send("patch", "/admin/resources/resource-007", { sensitivity: "internal" });
+
+  await shoot(admin, "/admin/people", "13-people.png", "People", async () => {
+    await admin.getByRole("button", { name: "Edit user-003", exact: true }).click();
+    await expect(admin.getByRole("heading", { name: /Edit .*user-003/ })).toBeVisible();
+  });
+  await shoot(admin, "/admin/resources", "14-resources.png", "Resources", async () => {
+    await expect(admin.getByRole("row").filter({ hasText: "res-it-handbook" })).toBeVisible();
+  });
+  await shoot(admin, "/admin/activity", "15-admin-activity.png", "Admin activity", async () => {
+    await expect(admin.getByRole("row").filter({ hasText: "Reset a password" }).first()).toBeVisible();
+  });
+  await shoot(admin, "/settings", "16-change-password.png", "Settings");
 
   // The same overview in dark mode (last, because the choice is remembered by this window).
   await admin.goto("/settings");

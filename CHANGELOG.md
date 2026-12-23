@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Administration in the web app: People and Resources pages (add, edit, block, administrator role, password reset;
+  nothing is deleted), an Admin activity page backed by an append-only log, and a "change your password" card on
+  Settings. New routes under /admin and POST /auth/change-password.
+- PATCH and PUT are allowed for browsers across origins.
+
 - README screenshots, captured from demo data by `npm run screenshots` (its own Playwright configuration and test,
   separate from the 20 end-to-end tests).
 

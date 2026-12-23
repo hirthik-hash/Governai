@@ -96,3 +96,21 @@ Re-scanned on 13 December 2026:
   manage.py set-password. Tokens last 60 minutes and cannot be revoked early (see the accepted risks above).
 - manage.py needs access to the database, so it is a tool for whoever operates the server. It is not exposed over
   the network.
+
+## Administration in the web app (Phase 9)
+
+- The /admin routes are administrator-only. They add and edit people and resources and never delete either, because
+  past decisions refer to them.
+- Every change is written to an append-only table (admin_actions) in the same transaction as the change: who, what,
+  when, and the values before and after. A password reset or change is recorded as the fact that it happened, never
+  with the password or a hash. The log is append-only at the application level; real enforcement needs database
+  privileges, as for the audit ledger.
+- An administrator cannot change their own administrator role or block themselves, so the last administrator cannot
+  be removed through the web app.
+- Role changes and blocking take effect on the very next request, because roles and the blacklist are read from the
+  database each time. A password reset or change does not end sessions that already exist: a token stays valid until
+  it expires (up to 60 minutes), because tokens cannot be revoked early (see the accepted risks above).
+- Changing your own password needs the current one. A wrong current password counts as a failed sign-in and falls
+  under the same lockout, so a stolen token cannot be used to guess the password.
+- Passwords reach the server once and are shown once when generated. They are never stored in clear text, logged or
+  written to the activity log. In a real deployment they travel over HTTPS.

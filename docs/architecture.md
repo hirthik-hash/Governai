@@ -439,3 +439,22 @@ Status: complete (`v1.0`). See docs/deployment.md, docs/demo.md and the README.
 - `manage.py` adds users and resources but does not edit or remove them.
 - Policy retrieval is keyword overlap, not embeddings.
 - The login token lives in `sessionStorage` and cannot be revoked before it expires.
+
+
+---
+
+## Phase 9 - Administration in the web app
+
+Status: complete.
+
+- Administrators manage people and resources from the web app (the People and Resources pages) instead of only with
+  manage.py: add and edit people, block and unblock them, make them administrators, reset passwords, and add and edit
+  resources. Nothing is deleted.
+- Every change is recorded in an append-only admin_actions table, in the same transaction as the change, and shown on
+  the Admin activity page with the values before and after.
+- Everyone can change their own password on the Settings page. The routes are /admin/users, /admin/resources,
+  /admin/activity and /auth/change-password (see api/routes/admin.py).
+- Safety rules: nobody changes their own role or blocks themselves, reporting loops and unknown approvers are
+  refused, and clearance is 0 to 5. People are read from the database on every request, so changes apply at once.
+- Known gaps: no deletion; sessions already issued survive a password change until they expire; the Admin activity
+  page does not update live.

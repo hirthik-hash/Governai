@@ -79,3 +79,9 @@ DATABASE_URL and may run while the backend is running:
 In Docker, run them with: docker compose exec backend python manage.py ... (see docs/deployment.md, section
 Production). Passwords are asked for without echo, or generated and shown once. They are stored only as Argon2
 hashes, and list-users never prints a hash.
+
+## Managing people in the web app
+
+Administrators can also add and edit people and resources, block people, make administrators and reset passwords on
+the People and Resources pages, and see every change on the Admin activity page. manage.py remains the way to create
+the very first administrator on a new deployment.

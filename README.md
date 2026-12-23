@@ -21,6 +21,9 @@ Backend: FastAPI, finite-state machines, SQLite, Redis. Web app: Next.js. Policy
 - **Answers questions about policy.** Administrators upload policy PDFs and Word files to a library, and people
   ask questions about them in plain language. This part needs a running Ollama model.
 - **Updates live.** Approvals and decisions appear in other people's browsers as they happen.
+- **Administers itself.** Administrators add and edit people and resources, block people, manage administrators and
+  reset passwords from the web app, and every change is recorded in an append-only activity log. Everyone can
+  change their own password.
 - **Separates roles.** Users see their own requests, approvers see what is routed to them, and administrators
   see everything, including agent monitoring and system health.
 
@@ -51,6 +54,14 @@ Captured from the demo data by the browser-test tooling. Run `npm run screenshot
 | A request that is granted | An ambiguous request: which resource is meant? |
 |---|---|
 | ![A granted request](docs/images/11-request-granted.png) | ![Clarifying an ambiguous request](docs/images/12-request-clarification.png) |
+
+| People: add, edit, block, reset a password | Resources: add and edit |
+|---|---|
+| ![People](docs/images/13-people.png) | ![Resources](docs/images/14-resources.png) |
+
+| Admin activity: every change, with before and after | Change your own password |
+|---|---|
+| ![Admin activity](docs/images/15-admin-activity.png) | ![Change your password](docs/images/16-change-password.png) |
 
 ## Try it
 

@@ -21,5 +21,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/policy/library", label: "Policy library", adminOnly: true, ready: true },
   { href: "/system", label: "System health", adminOnly: true, ready: true },
   { href: "/admin/people", label: "People", adminOnly: true, ready: true },
+  { href: "/admin/resources", label: "Resources", adminOnly: true, ready: true },
+  { href: "/admin/activity", label: "Admin activity", adminOnly: true, ready: true },
   { href: "/settings", label: "Settings", ready: true },
 ];
