@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.1: Administration in the web app
 
 - Dependencies: pypdf upgraded to 7.2.0 (a security advisory). One development-only advisory (Pillow, no fix released
   yet) is ignored in continuous integration and documented in docs/security.md.

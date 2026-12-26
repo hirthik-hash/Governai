@@ -175,6 +175,7 @@ cd frontend; npm run e2e             # 20 browser tests; stop "npm run dev" firs
 | `v0.6-realtime` | Live updates over WebSocket, and the Playwright end-to-end suite |
 | `v0.7-hardened` | The security review and fixes, performance baselines and fixes, readiness, request ids |
 | `v1.0` | Docker packaging, the demo stack, continuous integration, documentation, and a production stack with a user-provisioning tool (`manage.py`) |
+| `v1.1` | Administration in the web app: People, Resources and Admin activity pages, changing your own password, README screenshots |
 
 ## License
 
