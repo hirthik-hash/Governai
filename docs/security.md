@@ -114,3 +114,15 @@ Re-scanned on 13 December 2026:
   under the same lockout, so a stolen token cannot be used to guess the password.
 - Passwords reach the server once and are shown once when generated. They are never stored in clear text, logged or
   written to the activity log. In a real deployment they travel over HTTPS.
+
+## Advisories found by the dependency audit
+
+- **pypdf** was upgraded from 6.21.4 to 7.2.0 to fix CVE-2026-150312. It parses the policy PDFs that administrators
+  upload, so this one mattered. The policy-ingestion tests, which use real PDF files, pass on the new version.
+- **Pillow (development only) is ignored for now.** pip-audit reports CVE-2026-137940 against Pillow 13.0.0, and no
+  fixed Pillow has been released. Pillow is installed only as a dependency of reportlab, which the tests use to make
+  PDF files. It is in backend/requirements-dev.txt and not in requirements.txt, so it is not in the production
+  image, and the tests draw no images. The continuous-integration audit therefore ignores this one advisory (the
+  --ignore-vuln flag in .github/workflows/ci.yml). The next line of that step still lists it without failing, so the
+  build log shows when a fix exists. Remove the flag then. Running the audit by hand on the development file needs
+  the same flag until that day.

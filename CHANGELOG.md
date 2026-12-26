@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Dependencies: pypdf upgraded to 7.2.0 (a security advisory). One development-only advisory (Pillow, no fix released
+  yet) is ignored in continuous integration and documented in docs/security.md.
+
 - Administration in the web app: People and Resources pages (add, edit, block, administrator role, password reset;
   nothing is deleted), an Admin activity page backed by an append-only log, and a "change your password" card on
   Settings. New routes under /admin and POST /auth/change-password.

@@ -34,7 +34,11 @@ jobs:
         run: |
           pip install pip-audit
           pip-audit -r requirements.txt --no-deps
-          pip-audit -r requirements-dev.txt --no-deps
+          # CVE-2026-137940 (Pillow) has no released fix. Pillow is a development-only dependency of reportlab (it makes the
+          # test PDFs) and is not in the production image. Remove --ignore-vuln when a fixed Pillow is released.
+          pip-audit -r requirements-dev.txt --no-deps --ignore-vuln CVE-2026-137940
+          # This line only reports (it never fails the job), so the log shows when a fixed Pillow exists.
+          pip-audit -r requirements-dev.txt --no-deps || echo "The advisory above is the ignored Pillow one: check whether a fixed Pillow exists and remove the ignore."
 
   frontend:
     runs-on: ubuntu-latest
