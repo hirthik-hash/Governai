@@ -9,7 +9,7 @@ place that proves a genuine Ollama server actually understands what
 OllamaClient sends it.
 
 Run these for real after `ollama serve` and `ollama pull <model>`:
-    OLLAMA_TEST_MODEL=llama3 python -m pytest tests/test_ollama_client_real.py -v
+    OLLAMA_TEST_MODEL=mistral:7b-instruct python -m pytest tests/test_ollama_client_real.py -v
 """
 
 import os

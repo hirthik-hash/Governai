@@ -52,7 +52,7 @@ class Settings(BaseSettings):
 
     # Ollama / AI layer (Phase 4+)
     ollama_base_url: str = "http://localhost:11434"
-    ollama_model: str = "llama3"
+    ollama_model: str = "mistral:7b-instruct"
 
     # Browser origins allowed to call the API (Day 101). In .env this is
     # JSON, e.g. CORS_ALLOWED_ORIGINS=["https://app.example.com"]. Never "*":

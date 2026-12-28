@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The default AI model is now mistral:7b-instruct everywhere. The code said llama3 while the example settings, the
+  Docker setup and the documentation said Mistral, so a fresh clone without a settings file got a 404 from Ollama on
+  every AI call. Tests now keep the three in agreement.
+- Fixed a start-up crash when the machine's proxy settings (a proxy plus a bracketed [::1] in NO_PROXY) confused the
+  HTTP client. The AI client no longer reads proxy settings.
+- The Resources and Admin activity tables scroll sideways on a phone instead of squeezing their columns.
+
 ## v1.1: Administration in the web app
 
 - Dependencies: pypdf upgraded to 7.2.0 (a security advisory). One development-only advisory (Pillow, no fix released

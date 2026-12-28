@@ -67,7 +67,15 @@ class OllamaClient:
         """
         self._base_url = base_url.rstrip("/")
         self._model = model
-        self._client = httpx.Client(base_url=self._base_url, timeout=timeout_seconds, transport=transport)
+        self._client = httpx.Client(
+            base_url=self._base_url,
+            timeout=timeout_seconds,
+            transport=transport,
+            # Never read HTTP_PROXY / NO_PROXY from the machine: the model runs here or at the address the operator
+            # names in OLLAMA_BASE_URL. A proxy setting must neither break start-up (a bracketed [::1] in NO_PROXY
+            # did) nor send policy text through a proxy.
+            trust_env=False,
+        )
 
     @property
     def model(self) -> str:

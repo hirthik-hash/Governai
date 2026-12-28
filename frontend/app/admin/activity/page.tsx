@@ -151,7 +151,7 @@ export default function AdminActivityPage() {
       {items.length > 0 && (
         <>
           <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[44rem] text-left text-sm">
               <thead className="bg-zinc-50 text-xs text-zinc-500 dark:bg-zinc-900">
                 <tr>
                   <th className="px-3 py-2 font-medium">Time</th>
@@ -167,7 +167,7 @@ export default function AdminActivityPage() {
                     <td className="whitespace-nowrap px-3 py-2">{formatTime(action.timestamp)}</td>
                     <td className="px-3 py-2">{action.actor_user_id}</td>
                     <td className="px-3 py-2">{ACTION_LABELS[action.action] ?? humanize(action.action)}</td>
-                    <td className="px-3 py-2 break-all">
+                    <td className="min-w-[10rem] px-3 py-2 break-words">
                       {action.target_type} {action.target_id}
                     </td>
                     <td className="px-3 py-2">{describe(action)}</td>
