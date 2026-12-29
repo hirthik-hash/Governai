@@ -10,8 +10,9 @@ import { BUTTON_PRIMARY, BUTTON_SECONDARY, CARD, ERROR_TEXT } from "@/lib/ui";
 import { useLoad } from "@/lib/useLoad";
 
 export default function SystemPage() {
-  const { token } = useAuth();
-  const health = useLoad(getSystemHealth, token);
+  const { token, user } = useAuth();
+  const isAdmin = user.api_role === "admin";
+  const health = useLoad(getSystemHealth, token, isAdmin);
   const [confirming, setConfirming] = useState(false);
   const [running, setRunning] = useState(false);
   const [evaluation, setEvaluation] = useState<EvaluateResult | null>(null);
@@ -33,6 +34,15 @@ export default function SystemPage() {
   }
 
   const data = health.data;
+
+  if (!isAdmin) {
+    return (
+      <div className="max-w-2xl space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight">System health</h1>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">System health is only available to administrators.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl space-y-6">

@@ -19,6 +19,7 @@ from sqlalchemy import text
 from api.app import create_app
 from auth.passwords import PasswordService
 from auth.seeding import seed_demo_credentials, seed_demo_roles
+from api.production_guard import refuse_demo_accounts
 from auth.session_validator import JwtSessionValidator
 from auth.service import AuthService
 from auth.tokens import TokenService
@@ -85,6 +86,9 @@ def build_app(
     init_db(engine)
     check_schema(engine)
     session_factory = make_session_factory(engine)
+    # A production database must not hold the public demo accounts: their password is published.
+    if not app_settings.is_local():
+        refuse_demo_accounts(session_factory, [user.id for user in DEMO_USERS])
 
     development = app_settings.is_local()
     if development:

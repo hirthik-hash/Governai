@@ -17,6 +17,9 @@
   password, is gone.
 - The sidebar links and the Sign out button are at least 44 pixels tall on a phone, and the People table scrolls
   sideways like the other tables.
+- Production start-up now refuses a database that contains the public demo accounts (their password is published), so a
+  demo volume cannot be reused in production by mistake.
+- The System health page tells an ordinary user it is for administrators, instead of showing "Forbidden".
 
 ## v1.1: Administration in the web app
 

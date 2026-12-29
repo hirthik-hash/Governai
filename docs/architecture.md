@@ -456,5 +456,4 @@ Status: complete.
   /admin/activity and /auth/change-password (see api/routes/admin.py).
 - Safety rules: nobody changes their own role or blocks themselves, reporting loops and unknown approvers are
   refused, and clearance is 0 to 5. Roles are read from the database on every request, so a role change applies at once; blocking currently affects requests for resources only.
-- Known gaps: no deletion; sessions already issued survive a password change until they expire; the Admin activity
-  page does not update live.
+- Known gaps: no deletion; sessions already issued survive a password change until they expire; the Admin activity page does not update live; a password change or reset is saved just before its log entry, not in the same transaction; and a blocked person can still sign in (see Known limits in the README).

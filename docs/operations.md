@@ -85,3 +85,10 @@ hashes, and list-users never prints a hash.
 Administrators can also add and edit people and resources, block people, make administrators and reset passwords on
 the People and Resources pages, and see every change on the Admin activity page. manage.py remains the way to create
 the very first administrator on a new deployment.
+
+## A production database must not hold the demo accounts
+
+The demo accounts (user-001 to user-024, with user-007 an administrator) share a published password. With
+APP_ENV=production, start-up refuses a database that contains any of them, so a demo volume cannot be reused by
+mistake. Start from an empty database and create the first administrator with manage.py. If you must use the IDs
+user-001 to user-024 for real people, choose other IDs: the guard cannot tell them from the demo accounts.
