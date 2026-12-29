@@ -176,6 +176,7 @@ cd frontend; npm run e2e             # 31 browser tests; stop "npm run dev" firs
 | `v0.7-hardened` | The security review and fixes, performance baselines and fixes, readiness, request ids |
 | `v1.0` | Docker packaging, the demo stack, continuous integration, documentation, and a production stack with a user-provisioning tool (`manage.py`) |
 | `v1.1` | Administration in the web app: People, Resources and Admin activity pages, changing your own password, README screenshots |
+| `v1.1.1` | Fixes from a fresh-clone check and an outside review: the AI model default, proxy-proof AI client, no demo accounts in production, honest documentation with a Known limits section |
 
 ## Known limits
 

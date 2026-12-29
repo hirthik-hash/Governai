@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.1.1: Fixes from a fresh-clone check and an outside review
 
 - The default AI model is now mistral:7b-instruct everywhere. The code said llama3 while the example settings, the
   Docker setup and the documentation said Mistral, so a fresh clone without a settings file got a 404 from Ollama on
