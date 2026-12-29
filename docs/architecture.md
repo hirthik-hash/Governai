@@ -224,7 +224,7 @@ section is the summary.
 
 ### Quality
 
-- 1,383 backend tests (13 of them need a running Ollama model) and 20 browser tests that sign in as real users.
+- 1,464 backend tests (13 of them need a real service, such as a running Ollama model) and 31 browser tests that sign in as real users.
 - A continuous-integration workflow, clean dependency audits, and a production smoke test (`deploy/smoke-production.ps1`).
 - See docs/security.md, docs/performance.md and docs/operations.md for what was reviewed, measured and decided.
 
@@ -365,7 +365,7 @@ Status: complete.
 - An event is a hint: a topic (`requests` or `system`), an action, and a request id. It carries no decision data. The page refetches through the normal REST routes, so every permission check stays where it already was.
 - Each event is delivered only to its audience: the request's owner, its approver, and admins (system events go to admins only). Nobody else learns another person's request id.
 - The pipeline announces a change after it has been saved, once per submit or resolve, and an announcement failure can never affect a decision. Health evaluations that change the system state are announced too.
-- Every 25 seconds the server re-checks the token and sends a ping, so an expired session or a changed role closes the socket. A client that falls behind gets a single resync message instead of a growing backlog.
+- Every 25 seconds the server re-checks the token and sends a ping, so an expired session closes the socket (a changed role does not close it). A client that falls behind gets a single resync message instead of a growing backlog.
 - In the app, one shared connection feeds `useLoad` and `useLoadWith`. Bursts of events merge into one refetch, the previous data stays on screen while it refreshes, and the connection reconnects with backoff and refetches everything after a gap. The sidebar shows whether live updates are on.
 
 ### End-to-end tests
@@ -398,7 +398,7 @@ Status: complete (`v0.7-hardened`). The details are in docs/security.md, docs/pe
 
 ### Performance
 
-- Baselines were measured with `backend/perf/loadtest.py`: about 20 to 40 granted requests per second on one
+- Baselines were measured with `backend/perf/loadtest.py`: about 20 to 40 granted requests per second (one request at a time) on one
   laptop, because one request is handled at a time.
 - SQLite runs in WAL mode with durable commits by default (about 1.8 times the write throughput).
 - The request lifecycle list reads an in-memory `LifecycleIndex`, kept current by decision-logger listeners, instead
@@ -435,7 +435,7 @@ Status: complete (`v1.0`). See docs/deployment.md, docs/demo.md and the README.
 
 ### Known gaps
 
-- No self-service password change or reset: an administrator sets passwords with `manage.py set-password`.
+- There is no self-service password reset: an administrator resets a forgotten password (the People page, or `manage.py set-password`). A signed-in person can change their own password on the Settings page.
 - `manage.py` adds users and resources but does not edit or remove them.
 - Policy retrieval is keyword overlap, not embeddings.
 - The login token lives in `sessionStorage` and cannot be revoked before it expires.
@@ -450,11 +450,11 @@ Status: complete.
 - Administrators manage people and resources from the web app (the People and Resources pages) instead of only with
   manage.py: add and edit people, block and unblock them, make them administrators, reset passwords, and add and edit
   resources. Nothing is deleted.
-- Every change is recorded in an append-only admin_actions table, in the same transaction as the change, and shown on
+- Every change is recorded in an append-only admin_actions table, and shown on
   the Admin activity page with the values before and after.
 - Everyone can change their own password on the Settings page. The routes are /admin/users, /admin/resources,
   /admin/activity and /auth/change-password (see api/routes/admin.py).
 - Safety rules: nobody changes their own role or blocks themselves, reporting loops and unknown approvers are
-  refused, and clearance is 0 to 5. People are read from the database on every request, so changes apply at once.
+  refused, and clearance is 0 to 5. Roles are read from the database on every request, so a role change applies at once; blocking currently affects requests for resources only.
 - Known gaps: no deletion; sessions already issued survive a password change until they expire; the Admin activity
   page does not update live.

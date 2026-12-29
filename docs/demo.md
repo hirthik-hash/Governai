@@ -91,8 +91,8 @@ the system carries on.
 - **How is it protected?** Argon2 password hashing, sign-in lockout and rate limits, size limits on uploads and
   requests, security headers, and a clean dependency audit. See docs/security.md for what is fixed and what is
   accepted.
-- **How fast is it?** About 20 to 40 granted requests per second on one laptop, and the lifecycle list went from
+- **How fast is it?** About 20 to 40 granted requests per second on one laptop, one request at a time, and the lifecycle list went from
   1.1 seconds to 32 milliseconds at 2,000 records. See docs/performance.md.
-- **How is it tested?** 1,383 backend tests and 20 browser tests that sign in as real users.
+- **How is it tested?** 1,464 backend tests and 31 browser tests that sign in as real users.
 - **Can it run for real?** The demo is deliberately local. See docs/deployment.md for what a real deployment still
   needs.

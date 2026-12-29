@@ -127,7 +127,7 @@ The other commands are set-password USER_ID, set-role USER_ID admin|user and lis
 
 ### What is not there yet
 
-- There is no self-service password change or reset. An administrator sets passwords with manage.py set-password.
+- There is no self-service password reset; people can change their own password on the Settings page. An administrator sets passwords with manage.py set-password.
 - manage.py adds people and resources but does not edit or remove them. Someone already in the database is left
   unchanged by a file.
 - One SQLite file in a Docker volume is the database. See docs/performance.md for what that handles, and

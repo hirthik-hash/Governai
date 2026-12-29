@@ -8,6 +8,15 @@
 - Fixed a start-up crash when the machine's proxy settings (a proxy plus a bracketed [::1] in NO_PROXY) confused the
   HTTP client. The AI client no longer reads proxy settings.
 - The Resources and Admin activity tables scroll sideways on a phone instead of squeezing their columns.
+- The live-model tests now skip, with a message, when Ollama is running but the configured model is not pulled,
+  instead of failing.
+- The documentation now says what the system does and does not do: current test counts, who can change a password,
+  what blocking affects, and the performance figure's one-request-at-a-time caveat. The README has a Known limits
+  section.
+- The root docker-compose.yml starts only Redis, and only on 127.0.0.1. The unused Postgres service, with its fixed
+  password, is gone.
+- The sidebar links and the Sign out button are at least 44 pixels tall on a phone, and the People table scrolls
+  sideways like the other tables.
 
 ## v1.1: Administration in the web app
 

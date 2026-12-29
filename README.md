@@ -9,7 +9,7 @@ Backend: FastAPI, finite-state machines, SQLite, Redis. Web app: Next.js. Policy
 
 ## What it does
 
-- **Decides access requests.** Every request goes through the same state machine, and every step is recorded.
+- **Decides access requests.** Every request goes through the same state machine, and every step of it is recorded. A question that only asks which resource you mean is answered before the state machine starts, so it is not part of that record.
   An ambiguous resource name is sent back for clarification instead of being guessed. A blacklisted user is
   refused by a hard rule. A request that needs sign-off is routed to a designated approver, and the approval is
   part of the record.
@@ -131,9 +131,9 @@ development environment the demo users exist, with the demo password above.
 Tests:
 
 ```powershell
-cd backend;  python -m pytest -q     # about 1,380 tests; 13 need a running Ollama model
+cd backend;  python -m pytest -q     # about 1,460 tests; 13 need a real service (a running Ollama model with mistral:7b-instruct pulled, or Redis) and skip themselves without it
 cd frontend; npm run lint
-cd frontend; npm run e2e             # 20 browser tests; stop "npm run dev" first
+cd frontend; npm run e2e             # 31 browser tests; stop "npm run dev" first
 ```
 
 ## Project layout
@@ -163,7 +163,7 @@ cd frontend; npm run e2e             # 20 browser tests; stop "npm run dev" firs
 - Argon2 password hashing, sign-in lockout, rate limits on sign-in and on the AI and request routes, size limits
   on bodies, fields and uploads, strict security headers and a content security policy. Production dependencies
   audit clean.
-- WAL-mode SQLite with durable commits by default. About 20 to 40 granted requests per second on one laptop, and
+- WAL-mode SQLite with durable commits by default. About 20 to 40 granted requests per second on one laptop, one request at a time, and
   the lifecycle list stays in the tens of milliseconds at a few thousand records.
 - A readiness probe (`/readyz`), a request id on every response and every log line, and a clean shutdown.
 
@@ -176,6 +176,34 @@ cd frontend; npm run e2e             # 20 browser tests; stop "npm run dev" firs
 | `v0.7-hardened` | The security review and fixes, performance baselines and fixes, readiness, request ids |
 | `v1.0` | Docker packaging, the demo stack, continuous integration, documentation, and a production stack with a user-provisioning tool (`manage.py`) |
 | `v1.1` | Administration in the web app: People, Resources and Admin activity pages, changing your own password, README screenshots |
+
+## Known limits
+
+GovernAI is tested and works end to end, but it is not finished. These are the limits that matter most, so you do
+not have to find them yourself. They are listed roughly in the order they are planned to be fixed.
+
+- **A decision is saved in several small database writes, not one.** If the disk fails at the wrong moment, a decision
+  can be left half recorded. Making it one transaction is the first planned fix.
+- **An approval is judged on the facts at the time of the request.** If the requester is blocked, or the resource is
+  made more sensitive, while a request waits, the approver can still grant it on the old facts.
+- **Blocking stops a person's requests, not their sign-in.** A blocked person can still sign in, and a blocked
+  approver or administrator can still approve or use the administrator pages.
+- **A late approval is allowed.** The 30-minute escalation window is a reminder, not an expiry: an approver can still
+  decide after it has passed. Whether that should change is an open decision.
+- **Some risk factors never fire.** Repeated failures, rapid succession and geographic anomaly are built and tested,
+  but the application does not feed them yet, so scores come from the other three factors and only a blocked person
+  is hard-denied.
+- **Sign-in lockout can be raced.** Parallel wrong guesses can be checked before the five-attempt limit engages, and a
+  burst from one address uses up that address's budget for everyone behind it.
+- **Safe mode is evaluated when an administrator asks for it.** There is no scheduled check yet.
+- **Sign-ins are not revoked by a password change.** After a password reset or change, a sign-in that already exists
+  stays valid until it expires (up to 60 minutes).
+- **The audit trail is append-only in the application, not tamper-evident.** Someone with access to the database file
+  could change history without a trace.
+- **One backend process.** Live updates, parked approvals and locks are per process. Run exactly one.
+- **Not yet verified:** production HTTPS with a real domain certificate, Ollama reached from inside a container, a
+  backup and restore rehearsal, load beyond about 300 live connections and 2,500 records on one laptop, and upgrading
+  an existing database to a newer schema (there are no migrations yet).
 
 ## License
 

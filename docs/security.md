@@ -92,7 +92,7 @@ Re-scanned on 13 December 2026:
 - A production backend has no demo users and no demo password. People are created by an administrator with
   manage.py, and their passwords are set by an administrator: they are asked for without echo or generated, and
   never read from a file.
-- There is no self-service password change or reset yet, so a forgotten password means an administrator runs
+- There is no self-service password reset (signed-in people can change their own password on the Settings page), so a forgotten password means an administrator runs
   manage.py set-password. Tokens last 60 minutes and cannot be revoked early (see the accepted risks above).
 - manage.py needs access to the database, so it is a tool for whoever operates the server. It is not exposed over
   the network.
@@ -101,14 +101,13 @@ Re-scanned on 13 December 2026:
 
 - The /admin routes are administrator-only. They add and edit people and resources and never delete either, because
   past decisions refer to them.
-- Every change is written to an append-only table (admin_actions) in the same transaction as the change: who, what,
+- Every change is written to an append-only table (admin_actions) in the same transaction as the change (except password changes and resets, which are saved just before their log entry): who, what,
   when, and the values before and after. A password reset or change is recorded as the fact that it happened, never
   with the password or a hash. The log is append-only at the application level; real enforcement needs database
   privileges, as for the audit ledger.
 - An administrator cannot change their own administrator role or block themselves, so the last administrator cannot
   be removed through the web app.
-- Role changes and blocking take effect on the very next request, because roles and the blacklist are read from the
-  database each time. A password reset or change does not end sessions that already exist: a token stays valid until
+- A role change takes effect on the very next request, because roles are read from the database each time. Blocking a person denies their next resource request, but a blocked person can still sign in, and a blocked approver or administrator can still approve or use the administrator pages. This is a known limit. A password reset or change does not end sessions that already exist: a token stays valid until
   it expires (up to 60 minutes), because tokens cannot be revoked early (see the accepted risks above).
 - Changing your own password needs the current one. A wrong current password counts as a failed sign-in and falls
   under the same lockout, so a stolen token cannot be used to guess the password.

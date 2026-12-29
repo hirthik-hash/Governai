@@ -27,6 +27,10 @@ def client():
     client = OllamaClient(settings.ollama_base_url, TEST_MODEL)
     if not client.is_available():
         pytest.skip(f"no reachable Ollama at {settings.ollama_base_url}")
+    try:
+        client.ensure_model_available()
+    except Exception as exc:  # the server is up, but the configured model cannot be used
+        pytest.skip(f"Ollama is running, but the configured model is not usable: {exc}")
     yield client
     client.close()
 
